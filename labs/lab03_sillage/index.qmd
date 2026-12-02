@@ -1,0 +1,30 @@
+---
+title: "Lab 3 : sillage d'un cylindre & mesures dynamiques avec fil chaud"
+subtitle: "Lab de mécanique des fluides"
+toc: true
+---
+
+## Objectifs
+
+Exploiter les mesures d'une campagne en soufflerie : l'écoulement en aval d'un cylindre de diamètre $D = 12$ mm,
+mesuré par anémométrie à fil chaud (CTA) à deux vitesses (10 et 15 m/s) et trois distances en aval (130, 280 et 520 mm).
+À la fin du lab, vous saurez :
+
+* étalonner un fil chaud à l'aide d'un tube de Pitot : passer d'une pression différentielle à une vitesse (Bernoulli), ajuster et inverser la loi de King ;
+* tracer des profils de vitesse moyenne et de déficit de vitesse dans un sillage, et les comparer à un modèle théorique (Blevins) ;
+* calculer une densité spectrale de puissance (méthode de Welch), identifier la fréquence de lâcher tourbillonnaire et en déduire le nombre de Strouhal.
+
+## Déroulé
+
+Le lab se fait dans un notebook à compléter, qui s'exécute **directement dans le navigateur** : [ouvrir le notebook](marimo/site/index.html).
+
+1. **Étalonnage du fil chaud au tube de Pitot** (~40 min) : masse volumique de l'air, inversion de Bernoulli, ajustement de la loi de King $E^2 = A + B\,U^n$ et loi inverse.
+2. **Profils de déficit de vitesse** (~35 min) : décroissance du déficit et élargissement du sillage, comparaison au modèle de Blevins.
+3. **Analyse spectrale** (~30 min) : DSP des fluctuations de vitesse, fréquence de lâcher de l'allée de Bénard-von Kármán, nombres de Reynolds et de Strouhal.
+
+Dans le notebook, les cellules marquées **TODO** sont à compléter ; des indices et des vérifications automatiques vous guident.
+
+## Rendu
+
+Enregistrez votre travail avec `Ctrl/Cmd + S`, puis téléchargez le notebook (menu ☰ → *Export…* → *Python* → *Export notebook source*).
+Renommez le fichier `NOM_Prenom_TP3.py` et déposez-le à l'endroit indiqué par votre enseignant.

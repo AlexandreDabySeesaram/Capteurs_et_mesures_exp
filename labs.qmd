@@ -27,12 +27,14 @@ Suivre un point puis un pendule image par image (NumPy, OpenCV), mesurer sa fré
 [À venir]{.tuile-statut}
 :::
 
-::: {.tuile .tuile-a-venir}
+::: {.tuile}
 [{{< iconify fa6-solid:wind >}} Lab 3 · Mécanique des fluides]{.tuile-etiquette}
 
 [Sillage d'un cylindre & mesures dynamiques avec fil chaud]{.tuile-titre}
 
-[À venir]{.tuile-statut}
+Étalonner un fil chaud au tube de Pitot, analyser les profils de déficit de vitesse dans le sillage et mesurer le nombre de Strouhal.
+
+[[Sujet du lab](labs/lab03_sillage/index.qmd){.bouton} [Notebook à compléter](labs/lab03_sillage/marimo/site/index.html){.bouton .bouton-secondaire}]{.tuile-boutons}
 :::
 
 ::: {.tuile .tuile-a-venir}

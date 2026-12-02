@@ -55,6 +55,12 @@ website:
                 href: labs/lab01_tracking/jup_tracking.ipynb
               - text: "Notebooks à compléter"
                 href: labs/lab01_tracking/marimo/site/index.html
+          - section: "Lab 3 : sillage d'un cylindre"
+            contents:
+              - text: "Sujet"
+                href: labs/lab03_sillage/index.qmd
+              - text: "Notebook à compléter"
+                href: labs/lab03_sillage/marimo/site/index.html
 
 
 format:
