@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="none">
+<title>Sillage d'un cylindre : allée tourbillonnaire et profils de vitesse moyenne</title>
+<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2c3e50"/></marker><marker id="flb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/></marker><marker id="flr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker></defs>
+<rect x="1" y="1" width="758" height="318" rx="10" fill="white" stroke="#d0d7de"/>
+<line x1="25" y1="100" x2="95" y2="100" stroke="#2c3e50" stroke-width="1.6" marker-end="url(#fl)"/>
+<line x1="25" y1="130" x2="95" y2="130" stroke="#2c3e50" stroke-width="1.6" marker-end="url(#fl)"/>
+<line x1="25" y1="160" x2="95" y2="160" stroke="#2c3e50" stroke-width="1.6" marker-end="url(#fl)"/>
+<line x1="25" y1="190" x2="95" y2="190" stroke="#2c3e50" stroke-width="1.6" marker-end="url(#fl)"/>
+<line x1="25" y1="220" x2="95" y2="220" stroke="#2c3e50" stroke-width="1.6" marker-end="url(#fl)"/>
+<text x="45" y="88" fill="#2c3e50" font-style="italic">U<tspan font-size="11" dy="4">∞</tspan></text>
+<path d="M175,132 C200,130 220,134 237,136" stroke="#7f8c8d" stroke-width="1.4"/>
+<path d="M175,188 C200,190 220,186 237,184" stroke="#7f8c8d" stroke-width="1.4"/>
+<g opacity="1.00">
+<circle cx="245" cy="140" r="10.0" fill="#c0392b" fill-opacity="0.10" stroke="#c0392b" stroke-width="1.3"/>
+<path d="M239.2,137.9 A6.2,6.2 0 0 1 250.4,136.9" stroke="#c0392b" stroke-width="1.5" marker-end="url(#flr)"/>
+</g>
+<g opacity="0.88">
+<circle cx="267" cy="180" r="11.3" fill="#1f5fa8" fill-opacity="0.10" stroke="#1f5fa8" stroke-width="1.3"/>
+<path d="M260.4,182.4 A7.0,7.0 0 0 0 273.1,183.5" stroke="#1f5fa8" stroke-width="1.5" marker-end="url(#flb)"/>
+</g>
+<g opacity="0.76">
+<circle cx="289" cy="140" r="12.6" fill="#c0392b" fill-opacity="0.10" stroke="#c0392b" stroke-width="1.3"/>
+<path d="M281.7,137.3 A7.8,7.8 0 0 1 295.8,136.1" stroke="#c0392b" stroke-width="1.5" marker-end="url(#flr)"/>
+</g>
+<g opacity="0.64">
+<circle cx="311" cy="180" r="13.9" fill="#1f5fa8" fill-opacity="0.10" stroke="#1f5fa8" stroke-width="1.3"/>
+<path d="M302.9,182.9 A8.6,8.6 0 0 0 318.5,184.3" stroke="#1f5fa8" stroke-width="1.5" marker-end="url(#flb)"/>
+</g>
+<g opacity="0.52">
+<circle cx="333" cy="140" r="15.2" fill="#c0392b" fill-opacity="0.10" stroke="#c0392b" stroke-width="1.3"/>
+<path d="M324.1,136.8 A9.4,9.4 0 0 1 341.2,135.3" stroke="#c0392b" stroke-width="1.5" marker-end="url(#flr)"/>
+</g>
+<g opacity="0.40">
+<circle cx="355" cy="180" r="16.5" fill="#1f5fa8" fill-opacity="0.10" stroke="#1f5fa8" stroke-width="1.3"/>
+<path d="M345.4,183.5 A10.2,10.2 0 0 0 363.9,185.1" stroke="#1f5fa8" stroke-width="1.5" marker-end="url(#flb)"/>
+</g>
+<g opacity="0.28">
+<circle cx="377" cy="140" r="17.8" fill="#c0392b" fill-opacity="0.10" stroke="#c0392b" stroke-width="1.3"/>
+<path d="M366.6,136.2 A11.0,11.0 0 0 1 386.6,134.5" stroke="#c0392b" stroke-width="1.5" marker-end="url(#flr)"/>
+</g>
+<circle cx="175" cy="160" r="28" fill="#95a5a6" stroke="#2c3e50" stroke-width="1.5"/>
+<line x1="133" y1="132" x2="133" y2="188" stroke="#2c3e50" stroke-width="1" marker-start="url(#fl)" marker-end="url(#fl)"/>
+<text x="117" y="165" fill="#2c3e50" font-style="italic">D</text>
+<line x1="440" y1="58" x2="440" y2="262" stroke="#7f8c8d" stroke-width="1" stroke-dasharray="4 3"/>
+<polyline points="498.0,62.0 498.0,64.0 498.0,65.9 498.0,67.9 498.0,69.8 498.0,71.8 498.0,73.8 498.0,75.7 498.0,77.7 498.0,79.6 498.0,81.6 498.0,83.6 498.0,85.5 498.0,87.5 498.0,89.4 498.0,91.4 498.0,93.4 497.9,95.3 497.9,97.3 497.9,99.2 497.8,101.2 497.8,103.2 497.7,105.1 497.6,107.1 497.4,109.0 497.3,111.0 497.0,113.0 496.7,114.9 496.3,116.9 495.9,118.8 495.3,120.8 494.6,122.8 493.9,124.7 492.9,126.7 491.9,128.6 490.7,130.6 489.4,132.6 488.0,134.5 486.5,136.5 484.9,138.4 483.2,140.4 481.5,142.4 479.9,144.3 478.2,146.3 476.7,148.2 475.4,150.2 474.2,152.2 473.2,154.1 472.5,156.1 472.0,158.0 471.9,160.0 472.0,162.0 472.5,163.9 473.2,165.9 474.2,167.8 475.4,169.8 476.7,171.8 478.2,173.7 479.9,175.7 481.5,177.6 483.2,179.6 484.9,181.6 486.5,183.5 488.0,185.5 489.4,187.4 490.7,189.4 491.9,191.4 492.9,193.3 493.9,195.3 494.6,197.2 495.3,199.2 495.9,201.2 496.3,203.1 496.7,205.1 497.0,207.0 497.3,209.0 497.4,211.0 497.6,212.9 497.7,214.9 497.8,216.8 497.8,218.8 497.9,220.8 497.9,222.7 497.9,224.7 498.0,226.6 498.0,228.6 498.0,230.6 498.0,232.5 498.0,234.5 498.0,236.4 498.0,238.4 498.0,240.4 498.0,242.3 498.0,244.3 498.0,246.2 498.0,248.2 498.0,250.2 498.0,252.1 498.0,254.1 498.0,256.0 498.0,258.0" stroke="#2c3e50" stroke-width="2"/>
+<line x1="440" y1="78" x2="495.0" y2="78" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="440" y1="118" x2="493.1" y2="118" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="440" y1="202" x2="493.1" y2="202" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="440" y1="242" x2="495.0" y2="242" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<text x="434" y="282" fill="#2c3e50" font-style="italic">x₁</text>
+<line x1="550" y1="58" x2="550" y2="262" stroke="#7f8c8d" stroke-width="1" stroke-dasharray="4 3"/>
+<polyline points="608.0,62.0 608.0,64.0 608.0,65.9 607.9,67.9 607.9,69.8 607.9,71.8 607.9,73.8 607.9,75.7 607.8,77.7 607.8,79.6 607.7,81.6 607.7,83.6 607.6,85.5 607.5,87.5 607.4,89.4 607.3,91.4 607.1,93.4 607.0,95.3 606.8,97.3 606.6,99.2 606.3,101.2 606.0,103.2 605.7,105.1 605.3,107.1 604.9,109.0 604.5,111.0 604.0,113.0 603.5,114.9 602.9,116.9 602.3,118.8 601.6,120.8 600.9,122.8 600.2,124.7 599.4,126.7 598.6,128.6 597.8,130.6 597.0,132.6 596.2,134.5 595.3,136.5 594.5,138.4 593.8,140.4 593.0,142.4 592.3,144.3 591.7,146.3 591.1,148.2 590.6,150.2 590.2,152.2 589.9,154.1 589.6,156.1 589.5,158.0 589.4,160.0 589.5,162.0 589.6,163.9 589.9,165.9 590.2,167.8 590.6,169.8 591.1,171.8 591.7,173.7 592.3,175.7 593.0,177.6 593.8,179.6 594.5,181.6 595.3,183.5 596.2,185.5 597.0,187.4 597.8,189.4 598.6,191.4 599.4,193.3 600.2,195.3 600.9,197.2 601.6,199.2 602.3,201.2 602.9,203.1 603.5,205.1 604.0,207.0 604.5,209.0 604.9,211.0 605.3,212.9 605.7,214.9 606.0,216.8 606.3,218.8 606.6,220.8 606.8,222.7 607.0,224.7 607.1,226.6 607.3,228.6 607.4,230.6 607.5,232.5 607.6,234.5 607.7,236.4 607.7,238.4 607.8,240.4 607.8,242.3 607.9,244.3 607.9,246.2 607.9,248.2 607.9,250.2 607.9,252.1 608.0,254.1 608.0,256.0 608.0,258.0" stroke="#2c3e50" stroke-width="2"/>
+<line x1="550" y1="78" x2="604.8" y2="78" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="550" y1="118" x2="599.5" y2="118" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="550" y1="160" x2="586.4" y2="160" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="550" y1="202" x2="599.5" y2="202" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="550" y1="242" x2="604.8" y2="242" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<text x="544" y="282" fill="#2c3e50" font-style="italic">x₂</text>
+<line x1="660" y1="58" x2="660" y2="262" stroke="#7f8c8d" stroke-width="1" stroke-dasharray="4 3"/>
+<polyline points="717.5,62.0 717.5,64.0 717.4,65.9 717.3,67.9 717.2,69.8 717.1,71.8 717.0,73.8 716.9,75.7 716.8,77.7 716.6,79.6 716.4,81.6 716.3,83.6 716.1,85.5 715.9,87.5 715.7,89.4 715.5,91.4 715.2,93.4 715.0,95.3 714.7,97.3 714.4,99.2 714.1,101.2 713.8,103.2 713.5,105.1 713.1,107.1 712.8,109.0 712.4,111.0 712.0,113.0 711.6,114.9 711.3,116.9 710.9,118.8 710.5,120.8 710.1,122.8 709.7,124.7 709.3,126.7 708.9,128.6 708.5,130.6 708.1,132.6 707.8,134.5 707.4,136.5 707.1,138.4 706.8,140.4 706.5,142.4 706.3,144.3 706.0,146.3 705.8,148.2 705.7,150.2 705.5,152.2 705.4,154.1 705.3,156.1 705.3,158.0 705.2,160.0 705.3,162.0 705.3,163.9 705.4,165.9 705.5,167.8 705.7,169.8 705.8,171.8 706.0,173.7 706.3,175.7 706.5,177.6 706.8,179.6 707.1,181.6 707.4,183.5 707.8,185.5 708.1,187.4 708.5,189.4 708.9,191.4 709.3,193.3 709.7,195.3 710.1,197.2 710.5,199.2 710.9,201.2 711.3,203.1 711.6,205.1 712.0,207.0 712.4,209.0 712.8,211.0 713.1,212.9 713.5,214.9 713.8,216.8 714.1,218.8 714.4,220.8 714.7,222.7 715.0,224.7 715.2,226.6 715.5,228.6 715.7,230.6 715.9,232.5 716.1,234.5 716.3,236.4 716.4,238.4 716.6,240.4 716.8,242.3 716.9,244.3 717.0,246.2 717.1,248.2 717.2,250.2 717.3,252.1 717.4,254.1 717.5,256.0 717.5,258.0" stroke="#2c3e50" stroke-width="2"/>
+<line x1="660" y1="78" x2="713.7" y2="78" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="660" y1="118" x2="708.0" y2="118" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="660" y1="160" x2="702.2" y2="160" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="660" y1="202" x2="708.0" y2="202" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<line x1="660" y1="242" x2="713.7" y2="242" stroke="#2c3e50" stroke-width="1" marker-end="url(#fl)" opacity="0.55"/>
+<text x="654" y="282" fill="#2c3e50" font-style="italic">x₃</text>
+<line x1="471.9" y1="160" x2="498" y2="160" stroke="#c0392b" stroke-width="1.6" marker-start="url(#flr)" marker-end="url(#flr)"/>
+<line x1="498" y1="126" x2="498" y2="194" stroke="#c0392b" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="504" y="165" fill="#c0392b" font-size="13" font-style="italic">Δu</text>
+<text x="235" y="40" fill="#2c3e50" font-size="13">allée tourbillonnaire</text>
+<text x="235" y="56" fill="#2c3e50" font-size="13">(fluctuations u′, fréquence f<tspan font-size="10" dy="3">s</tspan><tspan dy="-3">)</tspan></text>
+<text x="440" y="40" fill="#2c3e50" font-size="13">sillage moyen : profils ū(y)</text>
+<text x="440" y="304" fill="#2c3e50" font-size="12">mesurés au fil chaud, traverse verticale en y</text>
+<line x1="30" y1="300" x2="75" y2="300" stroke="#2c3e50" stroke-width="1.2" marker-end="url(#fl)"/>
+<line x1="30" y1="300" x2="30" y2="255" stroke="#2c3e50" stroke-width="1.2" marker-end="url(#fl)"/>
+<text x="80" y="305" fill="#2c3e50" font-style="italic">x</text>
+<text x="26" y="248" fill="#2c3e50" font-style="italic">y</text>
+</svg>

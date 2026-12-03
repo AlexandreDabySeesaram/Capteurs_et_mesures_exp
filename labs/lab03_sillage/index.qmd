@@ -6,21 +6,99 @@ toc: true
 
 ## Objectifs
 
-Exploiter les mesures d'une campagne en soufflerie : l'écoulement en aval d'un cylindre de diamètre $D = 12$ mm,
-mesuré par anémométrie à fil chaud (CTA) à deux vitesses (10 et 15 m/s) et trois distances en aval (130, 280 et 520 mm).
+On exploite les mesures d'une campagne en soufflerie : l'écoulement d'air en aval d'un cylindre de diamètre $D = 12$ mm,
+mesuré par anémométrie à fil chaud à deux vitesses (10 et 15 m/s) et à trois distances en aval (130, 280 et 520 mm).
 À la fin du lab, vous saurez :
 
 * étalonner un fil chaud à l'aide d'un tube de Pitot : passer d'une pression différentielle à une vitesse (Bernoulli), ajuster et inverser la loi de King ;
 * tracer des profils de vitesse moyenne et de déficit de vitesse dans un sillage, et les comparer à un modèle théorique (Blevins) ;
 * calculer une densité spectrale de puissance (méthode de Welch), identifier la fréquence de lâcher tourbillonnaire et en déduire le nombre de Strouhal.
 
+## Notions de base
+
+### Le sillage d'un cylindre
+
+Un cylindre de diamètre $D$ placé dans un écoulement uniforme de vitesse $U_\infty$ laisse derrière lui une zone ralentie et agitée : le **sillage**.
+Sa structure dépend du **nombre de Reynolds**, qui compare les effets d'inertie aux effets visqueux :
+$$Re = \frac{U_\infty D}{\nu}, \qquad \nu \approx 1{,}5 \times 10^{-5}\ \text{m}^2/\text{s} \text{ pour l'air à } 20\ ^\circ\text{C}.$$
+
+* Pour $Re \lesssim 5$, l'écoulement reste collé au cylindre.
+* Entre 5 et 45 environ, la couche limite décolle et deux tourbillons symétriques restent accrochés à l'arrière du cylindre.
+* Au-delà d'environ 45, ces tourbillons se détachent **alternativement** d'un côté puis de l'autre : c'est l'**allée de Bénard-von Kármán**.
+* Dans notre expérience, $Re \approx 8\,000$ à $12\,000$ (régime *sous-critique*) : la couche limite reste laminaire jusqu'au décollement,
+  mais le sillage est turbulent. Le lâcher alterné de tourbillons subsiste, noyé dans la turbulence.
+
+Pour analyser un tel écoulement, on décompose la vitesse mesurée en un point en une partie moyenne et une fluctuation :
+$$u(t) = \overline{u} + u'(t).$$
+
+![Sillage d'un cylindre (schéma, pas à l'échelle). Près du cylindre, les tourbillons sont lâchés alternativement en haut et en bas : ils produisent les fluctuations $u'$ à la fréquence $f_s$. Plus en aval, le profil de vitesse moyenne $\overline{u}(y)$ présente un déficit $\Delta u$ qui se comble et s'élargit de $x_1$ à $x_3$.](Resources/sillage_cylindre.svg){#fig-sillage width=100% fig-alt="Schéma d'un cylindre dans un écoulement uniforme venant de la gauche, suivi d'une allée de tourbillons alternés et de trois profils de vitesse moyenne en aval, dont le creux central diminue et s'élargit."}
+
+**Le sillage moyen.** La vitesse moyenne $\overline{u}(y)$ présente un creux derrière le cylindre : le **déficit de vitesse**
+$\Delta u = U_\infty - \overline{u}$. Ce déficit est la trace de la quantité de mouvement prélevée par la traînée. On peut en effet estimer la force de traînée à partir de la vitesse loin du cylindre:
+$$F_D \approx \rho \int_{-\infty}^{+\infty} \overline{u}\,(U_\infty - \overline{u})\,\mathrm{d}y,$$
+ce qui permet d'estimer le coefficient de traînée $C_D$ à partir d'un seul profil de vitesse.
+En aval, le mélange turbulent redistribue cette quantité de mouvement : le sillage s'élargit (sa largeur croît comme $\sqrt{x}$)
+et le déficit se comble (son maximum décroît comme $1/\sqrt{x}$), tout en gardant une forme de profil identique, dite **auto-similaire**.
+C'est ce que décrit le modèle de Blevins utilisé dans le notebook.
+
+**Les fluctuations tourbillonnaires.** Les fluctuations $u'(t)$ contiennent la turbulence, mais aussi une composante quasi périodique
+due au lâcher alterné des tourbillons. Sa fréquence $f_s$ est donnée par le **nombre de Strouhal** :
+$$St = \frac{f_s D}{U_\infty} \approx 0{,}2 \quad \text{pour } 300 < Re < 2 \times 10^5.$$
+À 10 m/s, on attend donc $f_s \approx 170$ Hz : pour la voir, le capteur doit avoir une bande passante de plusieurs centaines de hertz au moins.
+C'est cette exigence qui impose le fil chaud plutôt que le tube de Pitot.
+
+### Le tube de Pitot et le fil chaud
+
+Ces deux capteurs sont présentés dans la [vidéo 2 du cours](../../cours.qmd). En voici l'essentiel.
+
+**Le tube de Pitot** possède deux prises de pression. La prise frontale arrête le fluide et mesure la pression totale $p_t$ ;
+les prises latérales mesurent la pression statique $p$. Le théorème de Bernoulli, appliqué le long de la ligne de courant qui aboutit
+au point d'arrêt (écoulement stationnaire, incompressible, effets visqueux négligeables), donne
+$$\Delta P = p_t - p = \frac{1}{2}\,\rho\,U^2 \quad \Longrightarrow \quad U = \sqrt{\frac{2\,\Delta P}{\rho}}.$$
+Un capteur de pression différentiel convertit $\Delta P$ en tension. Le Pitot ne demande pas d'étalonnage (seulement de connaître $\rho$),
+ce qui en fait une bonne **référence** de vitesse moyenne. En revanche, les tubes et la membrane du capteur filtrent les variations rapides :
+il ne voit pas les fluctuations turbulentes.
+
+**Le fil chaud** est un fil de tungstène ou de platine de quelques microns de diamètre et d'environ un millimètre de long, chauffé par un courant électrique.
+L'écoulement le refroidit, d'autant plus que la vitesse est grande. Comme la résistance du fil dépend de sa température,
+on remonte à la vitesse par une mesure électrique. Dans un anémomètre **à température constante** (CTA, *Constant Temperature Anemometer*),
+un pont de Wheatstone asservi ajuste en permanence le courant pour maintenir le fil à sa température de consigne $T_w$ ;
+la tension $E$ aux bornes du pont est le signal de sortie. Grâce à la très faible inertie thermique du fil et à l'asservissement,
+la bande passante atteint plusieurs dizaines de kilohertz. Ici, les signaux ont été acquis à 20 kHz.
+Contrepartie : la relation entre $E$ et $U$ n'est pas linéaire, et le fil doit être **étalonné**, ici contre le tube de Pitot.
+
+### La loi de King
+
+La loi d'étalonnage du fil chaud vient d'un bilan thermique sur le fil, en régime établi : la puissance électrique dissipée par effet Joule
+est évacuée par convection forcée vers l'air, à la température $T_a$.
+$$\underbrace{\frac{E_w^2}{R_w}}_{\text{effet Joule}} = \underbrace{h\,\pi d\,l\,(T_w - T_a)}_{\text{convection forcée}}$$
+où $d$ et $l$ sont le diamètre et la longueur du fil, $R_w$ sa résistance, $E_w$ la tension à ses bornes et $h$ le coefficient d'échange convectif.
+
+Toute la physique est dans $h$, que l'on exprime par le nombre de Nusselt $Nu = h d / k$ ($k$ : conductivité thermique de l'air).
+En 1914, L. V. King a calculé l'échange de chaleur d'un petit cylindre placé dans un écoulement et obtenu une loi de la forme
+$$Nu = a + b\,Re_d^{1/2}, \qquad Re_d = \frac{U d}{\nu}.$$
+Pour un fil de 5 µm dans de l'air à 10 m/s, $Re_d \approx 3$ : l'écoulement autour du fil reste laminaire, sans lâcher de tourbillons.
+
+En fonctionnement à température constante, $R_w$ et $T_w$ sont fixes : tout ce qui ne dépend pas de $U$ se regroupe dans deux constantes,
+et la tension de sortie, proportionnelle à $E_w$, vérifie
+$$E^2 = A + B\,U^n.$$
+
+* Le terme $A$ correspond à la chaleur évacuée à vitesse nulle (conduction et convection naturelle) ; $B\,U^n$ correspond à la convection forcée.
+* La théorie de King donne $n = 1/2$. Les mesures (Collis et Williams, 1959) donnent plutôt $n \approx 0{,}45$ dans la gamme usuelle.
+  En pratique, la loi est utilisée comme une **loi empirique** : $A$, $B$ et $n$ sont ajustés sur des points d'étalonnage.
+* Ces constantes dépendent du fil, de sa température de consigne et des propriétés de l'air (donc de $T_a$) : on étalonne le fil dans les conditions
+  de la mesure, et une dérive de la température ambiante fausse les vitesses.
+
+Une fois les constantes connues, on inverse la loi pour convertir chaque échantillon de tension en vitesse :
+$$U = \left(\frac{E^2 - A}{B}\right)^{1/n}.$$
+
 ## Déroulé
 
 Le lab se fait dans un notebook à compléter, qui s'exécute **directement dans le navigateur** : [ouvrir le notebook](marimo/site/index.html).
 
-1. **Étalonnage du fil chaud au tube de Pitot** (~40 min) : masse volumique de l'air, inversion de Bernoulli, ajustement de la loi de King $E^2 = A + B\,U^n$ et loi inverse.
+1. **Étalonnage du fil chaud au tube de Pitot** (~40 min) : masse volumique de l'air, inversion de Bernoulli, ajustement de la loi de King et loi inverse.
 2. **Profils de déficit de vitesse** (~35 min) : décroissance du déficit et élargissement du sillage, comparaison au modèle de Blevins.
-3. **Analyse spectrale** (~30 min) : DSP des fluctuations de vitesse, fréquence de lâcher de l'allée de Bénard-von Kármán, nombres de Reynolds et de Strouhal.
+3. **Analyse spectrale** (~30 min) : densité spectrale des fluctuations de vitesse, fréquence de lâcher de l'allée de Bénard-von Kármán, nombres de Reynolds et de Strouhal.
 
 Dans le notebook, les cellules marquées **TODO** sont à compléter ; des indices et des vérifications automatiques vous guident.
 
@@ -28,3 +106,10 @@ Dans le notebook, les cellules marquées **TODO** sont à compléter ; des indic
 
 Enregistrez votre travail avec `Ctrl/Cmd + S`, puis téléchargez le notebook (menu ☰ → *Export…* → *Python* → *Export notebook source*).
 Renommez le fichier `NOM_Prenom_TP3.py` et déposez-le à l'endroit indiqué par votre enseignant.
+
+## Pour aller plus loin
+
+* R. D. Blevins, *Applied Fluid Dynamics Handbook*, Van Nostrand Reinhold, 1984 : modèles de sillage et coefficients de traînée.
+* C. H. K. Williamson, « Vortex dynamics in the cylinder wake », *Annual Review of Fluid Mechanics*, 28, 1996 : les régimes du sillage.
+* L. V. King, « On the convection of heat from small cylinders in a stream of fluid », *Philosophical Transactions of the Royal Society A*, 214, 1914.
+* H. H. Bruun, *Hot-Wire Anemometry: Principles and Signal Analysis*, Oxford University Press, 1995.
