@@ -1,7 +1,29 @@
-__pycache__
-public/*
-
-
+# --- Quarto -----------------------------------------------------------------
+# Site rendu (output-dir de _quarto.yml) et cache de Quarto
+/public/
 /.quarto/
-
 **/*.quarto_ipynb
+
+# --- Notebooks marimo : tout ce que produit tools/build_marimo.py -----------
+# Seuls les maîtres (marimo/maitres/), lab.json et les données (marimo/public/) sont à versionner.
+# Le reste est régénéré à chaque build (en local ou par la CI avant le rendu Quarto).
+labs/*/marimo/notebooks/
+labs/*/marimo/solutions/
+labs/*/marimo/site/
+labs/*/marimo/site_solutions/
+# dossiers temporaires laissés par un export interrompu
+labs/*/marimo/.site_en_cours/
+labs/*/marimo/.site_solutions_en_cours/
+
+# Cache de session de l'éditeur marimo
+__marimo__/
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# --- Système / éditeurs -----------------------------------------------------
+.DS_Store

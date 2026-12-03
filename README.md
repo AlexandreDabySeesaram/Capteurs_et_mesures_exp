@@ -16,6 +16,7 @@ labs/
     *.ipynb, *.py        PoC initiale
     Resources/           vidéo du pendule, bibliographie
     marimo/              notebooks marimo à compléter (maîtres, versions étudiant, corrigés, site WASM)
+  lab03_sillage/         Lab 3 : sillage d'un cylindre et fil chaud (marimo/public/ : données compactes .npz)
 ```
 
 Voir `tools/README_marimo.md` et `labs/_modele/README.md`.

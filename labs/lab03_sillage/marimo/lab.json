@@ -1,0 +1,11 @@
+{
+  "titre": "Lab 3 : sillage d'un cylindre & mesures dynamiques avec fil chaud",
+  "sous_titre": "Mécanique des fluides · travaux pratiques à compléter",
+  "notebooks": [
+    {
+      "nom": "sillage_fil_chaud",
+      "titre": "TP : sillage d'un cylindre et anémométrie à fil chaud",
+      "description": "Étalonnage au tube de Pitot et loi de King, profils de déficit de vitesse et modèle de Blevins, DSP et nombre de Strouhal."
+    }
+  ]
+}
