@@ -19,12 +19,14 @@ Suivre un point puis un pendule image par image (NumPy, OpenCV), mesurer sa fré
 [[Sujet du lab](labs/lab01_tracking/index.qmd){.bouton} [Notebooks à compléter](labs/lab01_tracking/marimo/site/index.html){.bouton .bouton-secondaire}]{.tuile-boutons}
 :::
 
-::: {.tuile .tuile-a-venir}
+::: {.tuile}
 [{{< iconify fa6-solid:ruler-combined >}} Lab 2 · Mécanique des solides]{.tuile-etiquette}
 
 [Essais de traction & corrélation d'images]{.tuile-titre}
 
-[À venir]{.tuile-statut}
+Mesurer le module d'Young et le coefficient de Poisson d'un élastomère par corrélation d'images éléments finis en grandes transformations, et en estimer l'incertitude.
+
+[[Sujet du lab](labs/lab02_dic/index.qmd){.bouton} [Notebook à compléter](labs/lab02_dic/marimo/site/index.html){.bouton .bouton-secondaire}]{.tuile-boutons}
 :::
 
 ::: {.tuile}
