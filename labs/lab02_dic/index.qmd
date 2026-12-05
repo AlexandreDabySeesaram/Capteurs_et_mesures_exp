@@ -128,7 +128,13 @@ C'est exactement l'énergie image de la DIC, avec un champ de déplacement rédu
 * **Newton** : en $u_k$, on remplace $R$ par sa droite tangente, $R(u_k + \Delta u) \approx R_k + K_k\,\Delta u$, et on l'annule :
   $\Delta u = -R_k / K_k$. C'est la même chose que minimiser la parabole tangente à $\Pi$ en $u_k$.
 
-![Une itération de Newton sur l'exemple 1D. À gauche, la pente de l'énergie en $u_k$ est le résidu $R_k$ ; le minimum de la parabole tangente donne $u_{k+1}$. À droite, la pente du résidu est la tangente $K_k$ ; la droite tangente s'annule en $u_{k+1} = u_k - R_k/K_k$, déjà très proche de la solution (pointillés).](Resources/newton_1d.svg){#fig-newton width=100% fig-alt="Deux graphes. À gauche, l'énergie en fonction de la translation, avec la parabole tangente au point u_k et un triangle de pente R_k. À droite, le résidu en fonction de la translation, avec sa droite tangente de pente K_k qui coupe l'axe horizontal en u_k+1, près de la solution."}
+Déplacez le curseur pour choisir l'itéré $u_k$. À gauche, la pente de l'énergie en $u_k$ est le résidu $R_k$, et le minimum de la parabole
+tangente donne $u_{k+1}$. À droite, la pente du résidu est la tangente $K_k$, et la droite tangente s'annule en $u_{k+1} = u_k - R_k/K_k$.
+Partant d'assez près, $u_{k+1}$ tombe presque sur la solution (pointillés) ; partant de trop loin, l'énergie n'est plus une parabole et le pas peut dépasser.
+
+```{=html}
+{{< include Resources/newton_1d.html >}}
+```
 
 En DIC, l'inconnue n'est plus un nombre mais un champ : le résidu devient un **vecteur** (deux composantes par nœud)
 et la tangente une **matrice**. Les étapes ci-dessous rappellent à chaque fois la version 1D.
