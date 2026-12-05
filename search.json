@@ -78,6 +78,117 @@
     ]
   },
   {
+    "objectID": "labs/lab02_dic/index.html",
+    "href": "labs/lab02_dic/index.html",
+    "title": "Lab 2 : essais de traction & corrélation d’images",
+    "section": "",
+    "text": "Lors d’un essai de traction, la machine mesure l’effort appliqué et une caméra photographie la surface mouchetée de l’éprouvette. Dans ce lab, on combine ces deux mesures pour déterminer le module d’Young \\(E\\) et le coefficient de Poisson \\(\\nu\\) d’un élastomère, et pour estimer l’incertitude sur ces résultats. Les déformations sont mesurées par une corrélation d’images numériques (DIC, Digital Image Correlation) globale par éléments finis, valable en grandes transformations, que vous complétez vous-mêmes. À la fin du lab, vous saurez :\n\nécrire la corrélation d’images comme la minimisation d’une énergie (énergie image + régularisation mécanique) ;\ncomprendre comment on en obtient le résidu et la tangente (dérivation symbolique, approximation de Gauss-Newton) et pourquoi on résout par Newton avec recherche linéaire ;\ndéduire des déformations moyennes du champ de déplacement mesuré, en grandes transformations ;\nidentifier des paramètres matériau par minimisation d’une fonction coût (descente de gradient) ;\ncalculer la sensibilité du résultat à chaque grandeur mesurée et construire un budget d’incertitude ;\névaluer l’effet des choix de l’expérimentateur (régularisation, taille des éléments, filtrage) sur le module identifié.",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Labs",
+      "Lab 2 : corrélation d'images",
+      "Sujet"
+    ]
+  },
+  {
+    "objectID": "labs/lab02_dic/index.html#objectifs",
+    "href": "labs/lab02_dic/index.html#objectifs",
+    "title": "Lab 2 : essais de traction & corrélation d’images",
+    "section": "",
+    "text": "Lors d’un essai de traction, la machine mesure l’effort appliqué et une caméra photographie la surface mouchetée de l’éprouvette. Dans ce lab, on combine ces deux mesures pour déterminer le module d’Young \\(E\\) et le coefficient de Poisson \\(\\nu\\) d’un élastomère, et pour estimer l’incertitude sur ces résultats. Les déformations sont mesurées par une corrélation d’images numériques (DIC, Digital Image Correlation) globale par éléments finis, valable en grandes transformations, que vous complétez vous-mêmes. À la fin du lab, vous saurez :\n\nécrire la corrélation d’images comme la minimisation d’une énergie (énergie image + régularisation mécanique) ;\ncomprendre comment on en obtient le résidu et la tangente (dérivation symbolique, approximation de Gauss-Newton) et pourquoi on résout par Newton avec recherche linéaire ;\ndéduire des déformations moyennes du champ de déplacement mesuré, en grandes transformations ;\nidentifier des paramètres matériau par minimisation d’une fonction coût (descente de gradient) ;\ncalculer la sensibilité du résultat à chaque grandeur mesurée et construire un budget d’incertitude ;\névaluer l’effet des choix de l’expérimentateur (régularisation, taille des éléments, filtrage) sur le module identifié.",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Labs",
+      "Lab 2 : corrélation d'images",
+      "Sujet"
+    ]
+  },
+  {
+    "objectID": "labs/lab02_dic/index.html#notions-de-base",
+    "href": "labs/lab02_dic/index.html#notions-de-base",
+    "title": "Lab 2 : essais de traction & corrélation d’images",
+    "section": "Notions de base",
+    "text": "Notions de base\n\nEssai de traction et module d’Young\nUne éprouvette de section initiale \\(S_0 = w\\,e\\) (largeur × épaisseur) est soumise à un effort \\(F\\). On définit la contrainte nominale \\(\\sigma = F/S_0\\) et la déformation nominale \\(\\varepsilon_{xx} = \\Delta L / L_0\\) (allongement relatif). Dans le domaine élastique linéaire, \\[\\sigma = E\\,\\varepsilon_{xx}, \\qquad \\varepsilon_{yy} = -\\nu\\,\\varepsilon_{xx}.\\] Mesurer \\(\\varepsilon_{xx}\\) par le déplacement de la traverse est peu précis (glissement dans les mors, rigidité de la machine). La corrélation d’images mesure la déformation directement sur la zone utile, sans contact.\n\n\nConservation du niveau de gris\nOn note \\(f\\) l’image de référence et \\(g\\) l’image déformée. Si l’éclairage ne change pas, chaque point matériel garde son niveau de gris en se déplaçant : le point \\(\\boldsymbol{X}\\) de la configuration de référence se retrouve en \\(\\boldsymbol{x} = \\boldsymbol{X} + \\boldsymbol{u}(\\boldsymbol{X})\\), et \\[f(\\boldsymbol{X}) = g\\big(\\boldsymbol{X} + \\boldsymbol{u}(\\boldsymbol{X})\\big).\\] Pour que cette relation permette de retrouver \\(\\boldsymbol{u}\\), la surface doit présenter une texture aléatoire et contrastée : c’est le rôle du mouchetis de peinture projeté sur l’éprouvette.\n\n\nDIC globale et régularisation\nEn DIC globale, on cherche un champ de déplacement continu, décrit par des éléments finis, qui minimise l’écart entre les deux images sur toute la zone d’intérêt \\(\\Omega\\). Comme ce problème est mal posé (zones peu texturées, bruit), on lui ajoute une énergie mécanique pondérée par \\(\\alpha\\) : \\[\\Pi[\\boldsymbol{u}] = \\int_\\Omega \\frac12 \\Big(f(\\boldsymbol{X}) - g\\big(\\boldsymbol{X} + \\boldsymbol{u}(\\boldsymbol{X})\\big)\\Big)^2 \\mathrm{d}\\boldsymbol{X}\n+ \\alpha \\int_\\Omega \\psi_{\\text{reg}}(\\nabla \\boldsymbol{u})\\, \\mathrm{d}\\boldsymbol{X}.\\] L’image n’est jamais linéarisée : \\(g\\) est toujours évaluée à la position courante, ce qui rend la méthode valable en grandes transformations. On minimise \\(\\Pi\\) par un algorithme de Newton (approximation de Gauss-Newton pour la tangente) avec recherche linéaire.\n\n\nIdentification et incertitudes\nConnaissant les couples (contrainte, déformations) à chaque palier, on cherche \\((E, \\nu)\\) par moindres carrés. La sensibilité \\(\\partial E / \\partial p\\) du résultat à chaque grandeur mesurée \\(p\\) (largeur, épaisseur, efforts, déformations) s’obtient en dérivant la condition d’optimalité. Combinée aux incertitudes-types \\(u(p)\\) des instruments, elle donne l’incertitude sur \\(E\\) par la loi de propagation du GUM : \\[u(E)^2 = \\sum_p \\left(\\frac{\\partial E}{\\partial p}\\right)^2 u(p)^2.\\]",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Labs",
+      "Lab 2 : corrélation d'images",
+      "Sujet"
+    ]
+  },
+  {
+    "objectID": "labs/lab02_dic/index.html#déroulé",
+    "href": "labs/lab02_dic/index.html#déroulé",
+    "title": "Lab 2 : essais de traction & corrélation d’images",
+    "section": "Déroulé",
+    "text": "Déroulé\nLe lab se fait dans un notebook à compléter, qui s’exécute directement dans le navigateur : ouvrir le notebook. On met d’abord la méthode au point sur un essai synthétique dont on connaît la réponse ; le jour du TP, les mêmes cellules traitent les images réelles de l’essai (fichier .npz fourni par l’enseignant).\n\nDonnées et formulation (~15 min) : images de l’essai, énergie de la DIC, gradient spectral de l’image, éléments finis Q4.\nÉnergies (~30 min) : énergie image (TODO 1) et énergie de régularisation élastique (TODO 2) écrites avec SymPy ; résidu et tangente en sont déduits automatiquement.\nCorrélation (~15 min) : Newton avec recherche linéaire sur toute la séquence d’images, analyse des champs mesurés.\nPost-traitement et identification (~35 min) : déformations moyennes en grandes transformations (TODO 3), fonction coût (TODO 4) et descente de gradient (TODO 5).\nIncertitudes (~25 min) : sensibilités symboliques, budget d’incertitude, influence de \\(\\alpha\\), \\(h\\) et \\(\\sigma\\) sur le module identifié.\n\nDans le notebook, les cellules marquées TODO sont à compléter ; des indices et des vérifications automatiques vous guident.",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Labs",
+      "Lab 2 : corrélation d'images",
+      "Sujet"
+    ]
+  },
+  {
+    "objectID": "labs/lab02_dic/index.html#rendu",
+    "href": "labs/lab02_dic/index.html#rendu",
+    "title": "Lab 2 : essais de traction & corrélation d’images",
+    "section": "Rendu",
+    "text": "Rendu\nEnregistrez votre travail avec Ctrl/Cmd + S, puis téléchargez le notebook (menu ☰ → Export… → Python → Export notebook source). Renommez le fichier NOM_Prenom_TP2.py et déposez-le à l’endroit indiqué par votre enseignant. Indiquez dans votre rendu les valeurs de \\(E\\) et de \\(\\nu\\) avec leur incertitude élargie, et la source d’incertitude dominante.",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Labs",
+      "Lab 2 : corrélation d'images",
+      "Sujet"
+    ]
+  },
+  {
+    "objectID": "labs/lab02_dic/index.html#pour-aller-plus-loin",
+    "href": "labs/lab02_dic/index.html#pour-aller-plus-loin",
+    "title": "Lab 2 : essais de traction & corrélation d’images",
+    "section": "Pour aller plus loin",
+    "text": "Pour aller plus loin\n\nF. Hild, S. Roux, « Comparison of local and global approaches to digital image correlation », Experimental Mechanics, 52, 2012.\nM. Genet, C. T. Stoeck, C. von Deuster, L. C. Lee, S. Kozerke, « Equilibrated warping: Finite element image registration with finite strain equilibrium gap regularization », Medical Image Analysis, 50, 2018.\nM. Genet, « Finite strain formulation of the discrete equilibrium gap principle: application to mechanically consistent regularization for large motion tracking », Comptes Rendus. Mécanique, 351, p. 429-458, 2023, doi:10.5802/crmeca.228.\nM. A. Sutton, J.-J. Orteu, H. Schreier, Image Correlation for Shape, Motion and Deformation Measurements, Springer, 2009.\nJCGM 100:2008, Évaluation des données de mesure : guide pour l’expression de l’incertitude de mesure (GUM).",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Labs",
+      "Lab 2 : corrélation d'images",
+      "Sujet"
+    ]
+  },
+  {
+    "objectID": "labs.html",
+    "href": "labs.html",
+    "title": "Labs",
+    "section": "",
+    "text": "Chaque lab comporte un sujet et des notebooks à compléter directement dans le navigateur (rien à installer).\n\n\n\n Lab 1 · Mécanique des systèmes discrets\nDynamique du pendule de Huygens par analyse d’images\nSuivre un point puis un pendule image par image (NumPy, OpenCV), mesurer sa fréquence d’oscillation et discuter les incertitudes.\nSujet du lab Notebooks à compléter\n\n\n Lab 2 · Mécanique des solides\nEssais de traction & corrélation d’images\nMesurer le module d’Young et le coefficient de Poisson d’un élastomère par corrélation d’images éléments finis en grandes transformations, et en estimer l’incertitude.\nSujet du lab Notebook à compléter\n\n\n Lab 3 · Mécanique des fluides\nSillage d’un cylindre & mesures dynamiques avec fil chaud\nÉtalonner un fil chaud au tube de Pitot, analyser les profils de déficit de vitesse dans le sillage et mesurer le nombre de Strouhal.\nSujet du lab Notebook à compléter\n\n\n Lab 4 · Dynamique, vibrations, acoustique\nMesures de fonctions de transfert & analyse modale\nÀ venir",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Labs"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Capteurs & Méthodes expérimentales",
+    "section": "",
+    "text": "Bienvenue sur le site du cours de méthodes expérimentales : vidéos de cours et travaux pratiques. Les notebooks des labs s’exécutent directement dans le navigateur, sans rien installer.\n\n\n\nCours\nLes vidéos des séances de cours.\n\n\n\nLabs\nLes travaux pratiques : sujets et notebooks à compléter dans le navigateur.",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Accueil"
+    ]
+  },
+  {
+    "objectID": "cours.html",
+    "href": "cours.html",
+    "title": "Cours",
+    "section": "",
+    "text": "Les vidéos des séances de cours. Cliquez sur une vidéo pour la lancer, ou sur son titre pour l’ouvrir sur YouTube.\n\n\nSéance 1\n\n\n\nSéance 2\n\n\n\nSéance 3\n\n\n\nSéance 4",
+    "crumbs": [
+      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
+      "Cours"
+    ]
+  },
+  {
     "objectID": "labs/lab01_tracking/index.html",
     "href": "labs/lab01_tracking/index.html",
     "title": "Lab 1 : dynamique du pendule de Huygens par analyse d’images",
@@ -140,39 +251,6 @@
       "Labs",
       "Lab 1 : pendule de Huygens",
       "Sujet"
-    ]
-  },
-  {
-    "objectID": "cours.html",
-    "href": "cours.html",
-    "title": "Cours",
-    "section": "",
-    "text": "Les vidéos des séances de cours. Cliquez sur une vidéo pour la lancer, ou sur son titre pour l’ouvrir sur YouTube.\n\n\nSéance 1\n\n\n\nSéance 2\n\n\n\nSéance 3\n\n\n\nSéance 4",
-    "crumbs": [
-      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
-      "Cours"
-    ]
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Capteurs & Méthodes expérimentales",
-    "section": "",
-    "text": "Bienvenue sur le site du cours de méthodes expérimentales : vidéos de cours et travaux pratiques. Les notebooks des labs s’exécutent directement dans le navigateur, sans rien installer.\n\n\n\nCours\nLes vidéos des séances de cours.\n\n\n\nLabs\nLes travaux pratiques : sujets et notebooks à compléter dans le navigateur.",
-    "crumbs": [
-      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
-      "Accueil"
-    ]
-  },
-  {
-    "objectID": "labs.html",
-    "href": "labs.html",
-    "title": "Labs",
-    "section": "",
-    "text": "Chaque lab comporte un sujet et des notebooks à compléter directement dans le navigateur (rien à installer).\n\n\n\n Lab 1 · Mécanique des systèmes discrets\nDynamique du pendule de Huygens par analyse d’images\nSuivre un point puis un pendule image par image (NumPy, OpenCV), mesurer sa fréquence d’oscillation et discuter les incertitudes.\nSujet du lab Notebooks à compléter\n\n\n Lab 2 · Mécanique des solides\nEssais de traction & corrélation d’images\nMesurer le module d’Young et le coefficient de Poisson d’un élastomère par corrélation d’images éléments finis en grandes transformations, et en estimer l’incertitude.\nSujet du lab Notebook à compléter\n\n\n Lab 3 · Mécanique des fluides\nSillage d’un cylindre & mesures dynamiques avec fil chaud\nÉtalonner un fil chaud au tube de Pitot, analyser les profils de déficit de vitesse dans le sillage et mesurer le nombre de Strouhal.\nSujet du lab Notebook à compléter\n\n\n Lab 4 · Dynamique, vibrations, acoustique\nMesures de fonctions de transfert & analyse modale\nÀ venir",
-    "crumbs": [
-      "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
-      "Labs"
     ]
   },
   {
