@@ -1,12 +1,12 @@
 """Idée du résidu et de la tangente sur un exemple 1D analytique (Plotly), pour labs/lab02_dic/index.qmd.
 
-Signal de référence I_0(X) = sin X, image courante translatée I_t(x) = sin(x - u*), avec u* = 1,5 pixel.
-On cherche la translation u qui minimise, sur une période [0, 2 pi] :
-    Pi(u)  = 1/2 int (I_0(X) - I_t(X + u))^2 dX = pi (1 - cos(u - u*))
-    R(u)   = Pi'(u)  = pi sin(u - u*)                    (résidu)
-    Pi''(u)          = pi cos(u - u*)                    (vraie dérivée du résidu)
-    K_GN             = int (I_t')^2 dX = pi              (approximation de Gauss-Newton, constante ici)
-Newton exact : u_{k+1} = u_k - tan(u_k - u*) ; Gauss-Newton : u_{k+1} = u_k - sin(u_k - u*).
+Énergie de moindres carrés à une inconnue, de solution u* = 1,5 :
+    r(u)   = 2 sinh((u - u*)/2)                                  (écart, comme l'écart de niveau de gris)
+    Pi(u)  = 1/2 r^2 = cosh(u - u*) - 1                          (strictement convexe)
+    R(u)   = Pi'(u) = r r' = sinh(u - u*)                        (résidu)
+    Pi''(u)         = cosh(u - u*)                               (vraie dérivée du résidu : Newton-Raphson)
+    K_GN            = (r')^2 = cosh^2((u - u*)/2)                (Gauss-Newton : on néglige r r'' = sinh^2((u - u*)/2))
+Newton-Raphson : e -> e - tanh(e) ; Gauss-Newton : e -> e - 2 tanh(e/2), avec e = u - u*.
 Un curseur choisit u_k. Le fichier produit est un fragment HTML (Plotly chargé depuis son CDN),
 inclus dans la page par {{< include >}}.
 Usage : python3 fig_newton_1d_plotly.py newton_1d.html
@@ -27,17 +27,17 @@ def M(x):
 
 
 u_vrai = 1.5
-Pi = lambda u: np.pi * (1 - np.cos(u - u_vrai))
-R = lambda u: np.pi * np.sin(u - u_vrai)
-K = lambda u: np.pi * np.cos(u - u_vrai)      # vraie dérivée du résidu
-K_gn = lambda u: np.pi                         # Gauss-Newton
+Pi = lambda u: np.cosh(u - u_vrai) - 1
+R = lambda u: np.sinh(u - u_vrai)
+K = lambda u: np.cosh(u - u_vrai)                  # vraie dérivée du résidu (Newton-Raphson)
+K_gn = lambda u: np.cosh((u - u_vrai) / 2) ** 2    # Gauss-Newton
 
 umin, umax = u_vrai - 3.0, u_vrai + 3.0
 u = np.linspace(umin, umax, 121)
-ymax1 = 2.3 * np.pi
-ymax2 = 1.3 * np.pi
+ymax1 = 1.15 * Pi(umax)
+ymax2 = 1.15 * R(umax)
 valeurs_uk = np.round(np.arange(umin + 0.1, umax - 0.05, 0.1), 2)
-uk0 = 0.3
+uk0 = 4.0
 
 
 def traces(uk):
@@ -84,18 +84,15 @@ def traces(uk):
 
 
 def titre(uk, Rk, Kg, uk1, Kk, ue1):
-    exact = f"{ue1:.2f}" if np.isfinite(ue1) else "∞"
-    remarque = "  (courbure négative : NR part vers le maximum)" if Kk < 0 else ""
-    return (M(f"uₖ = {uk:.2f}") + "  →  résidu " + M(f"Rₖ = π sin(uₖ − u*) = {Rk:.2f}")
+    return (M(f"uₖ = {uk:.2f}") + "  →  résidu " + M(f"Rₖ = sinh(uₖ − u*) = {Rk:.2f}")
             + "   (solution " + M(f"u* = {u_vrai}") + ")<br>"
-            + f"<span style='color:{ROUGE}'>Gauss-Newton : " + M(f"Kₖ = ∫(I′ₜ)² = π = {Kg:.2f},  uₖ₊₁ = uₖ − Rₖ/Kₖ = {uk1:.2f}") + "</span><br>"
-            + "<span style='color:#8a939c'>Newton-Raphson exact : " + M(f"Kₖ = Π″(uₖ) = π cos(uₖ − u*) = {Kk:.2f},  uₖ₊₁ = {exact}")
-            + f"{remarque}</span>")
+            + f"<span style='color:{ROUGE}'>Gauss-Newton : " + M(f"Kₖ = (r′)² = cosh²((uₖ − u*)/2) = {Kg:.2f},  uₖ₊₁ = {uk1:.2f}") + "</span><br>"
+            + "<span style='color:#8a939c'>Newton-Raphson : " + M(f"Kₖ = Π″(uₖ) = cosh(uₖ − u*) = {Kk:.2f},  uₖ₊₁ = {ue1:.2f}") + "</span>")
 
 
 fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.1,
-                    subplot_titles=("Énergie " + M("Π(u) = π (1 − cos(u − u*))") + " (exacte)",
-                                    "Résidu " + M("R(u) = Π′(u) = π sin(u − u*)") + " (exact)"))
+                    subplot_titles=("Énergie " + M("Π(u) = ½ r² = cosh(u − u*) − 1") + " (exacte)",
+                                    "Résidu " + M("R(u) = Π′(u) = sinh(u − u*)") + " (exact)"))
 fig.update_annotations(font=dict(size=13, color=TXT))
 # traces fixes
 fig.add_trace(go.Scatter(x=u, y=Pi(u), name="énergie " + M("Π(u)") + ", exacte", line=dict(color=BLEU, width=3)), 1, 1)
@@ -114,7 +111,7 @@ styles = [
          marker=dict(symbol=["line-ns", "arrow"], angleref="previous", size=[10, 16], color=CLAIR), showlegend=False, col=2, **NR),
     dict(name="uₖ₊₁ NR", mode="markers", marker=dict(color=CLAIR, size=12), showlegend=False, col=2, **NR),
     # Gauss-Newton, en rouge
-    dict(name="Gauss-Newton : parabole (" + M("K = ∫(I′ₜ)²") + ")", mode="lines", line=dict(color=ROUGE, width=2, dash="dash"), col=1, **GN),
+    dict(name="Gauss-Newton : parabole (" + M("K = (r′)²") + ")", mode="lines", line=dict(color=ROUGE, width=2, dash="dash"), col=1, **GN),
     dict(name="droite tangente à " + M("Π") + " (pente " + M("Rₖ") + ", exacte)", mode="lines", line=dict(color=TXT, width=2), col=1),
     dict(name="triangle", mode="lines", line=dict(color=TXT, width=1), showlegend=False, col=1),
     dict(name="uₖ", mode="markers", marker=dict(color=TXT, size=11), showlegend=False, col=1),
@@ -122,7 +119,7 @@ styles = [
     dict(name="report", mode="lines", line=dict(color=ROUGE, width=1, dash="dot"), showlegend=False, col=1, **GN),
     dict(name="nouvel itéré", mode="markers", marker=dict(color="white", size=11, line=dict(color=ROUGE, width=2.5)),
          showlegend=False, col=1, **GN),
-    dict(name="Gauss-Newton : droite de pente " + M("K = ∫(I′ₜ)²"), mode="lines", line=dict(color=ROUGE, width=2), col=2, **GN),
+    dict(name="Gauss-Newton : droite de pente " + M("K = (r′)²"), mode="lines", line=dict(color=ROUGE, width=2), col=2, **GN),
     dict(name="triangle", mode="lines", line=dict(color=ROUGE, width=1), showlegend=False, col=2, **GN),
     dict(name="lecture de Rₖ", mode="lines", line=dict(color=TXT, width=1, dash="dot"), showlegend=False, col=2),
     dict(name="Rₖ", mode="markers", marker=dict(color=TXT, size=11), showlegend=False, col=2),
@@ -144,7 +141,7 @@ for col in (1, 2):
     fig.add_vline(x=u_vrai, line=dict(color=GRIS, width=1, dash="dot"), row=1, col=col)
 fig.add_hline(y=0, line=dict(color=TXT, width=1), row=1, col=2)
 fig.update_xaxes(range=[umin, umax], title_text="translation " + M("u") + " (pixels)", zeroline=False)
-fig.update_yaxes(range=[-0.25 * np.pi, ymax1], row=1, col=1, zeroline=False)
+fig.update_yaxes(range=[-0.05 * ymax1, ymax1], row=1, col=1, zeroline=False)
 fig.update_yaxes(range=[-ymax2, ymax2], row=1, col=2, zeroline=False)
 
 # curseur sur u_k : chaque position remplace les données des traces mobiles

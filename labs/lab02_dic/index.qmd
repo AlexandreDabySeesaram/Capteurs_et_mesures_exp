@@ -117,19 +117,20 @@ et on suit en parallèle le même calcul sur un problème à **une seule inconnu
 ::: {.callout-tip collapse="false"}
 ## Le fil rouge 1D : résidu et tangente
 
-On prend le signal le plus simple possible, $I_0(X) = \sin X$, et l'image courante translatée de $u^* = 1{,}5$ pixel :
-$I_t(x) = \sin(x - u^*)$. La seule inconnue est la translation $u$ (un nombre). Sur une période, l'énergie image se calcule à la main :
-$$\Pi(u) = \int_0^{2\pi} \frac12\Big(I_0(X) - I_t(X + u)\Big)^2\,\mathrm dX = \pi\,\big(1 - \cos(u - u^*)\big).$$
-C'est exactement l'énergie image de la DIC, avec un champ de déplacement réduit à une constante.
+On prend une énergie de moindres carrés à **une seule inconnue** $u$ (un nombre), de solution $u^* = 1{,}5$, construite
+comme l'énergie image : la moitié du carré d'un écart $r(u)$, qui joue le rôle de l'écart de niveau de gris et s'annule à la solution :
+$$r(u) = 2\sinh\!\Big(\frac{u - u^*}{2}\Big), \qquad \Pi(u) = \frac12\,r(u)^2 = \cosh(u - u^*) - 1 .$$
+Cette énergie est strictement convexe : elle n'a qu'un minimum, et aucun maximum vers lequel partir.
 
-* Le **résidu** est la dérivée de l'énergie : $R(u) = \Pi'(u) = \pi \sin(u - u^*)$. En 1D c'est un **nombre**, la pente de la courbe $\Pi(u)$.
+* Le **résidu** est la dérivée de l'énergie : $R(u) = \Pi'(u) = r\,r' = \sinh(u - u^*)$. En 1D c'est un **nombre**, la pente de la courbe $\Pi(u)$.
   Il est nul à la solution $u = u^*$.
-* La **tangente** est la dérivée du résidu : $K(u) = R'(u) = \Pi''(u) = \pi\cos(u - u^*)$, la courbure de l'énergie.
+* La **tangente** est la dérivée du résidu : $K(u) = R'(u) = \Pi''(u) = \cosh(u - u^*)$, la courbure de l'énergie.
   En 1D c'est aussi un nombre, la pente de la droite tangente à la courbe $R(u)$.
-* **Newton** : en $u_k$, on remplace $R$ par sa droite tangente, $R(u_k + \Delta u) \approx R_k + K_k\,\Delta u$, et on l'annule :
-  $\Delta u = -R_k / K_k$. C'est la même chose que minimiser la parabole tangente à $\Pi$ en $u_k$. Ici, $u_{k+1} = u_k - \tan(u_k - u^*)$.
-* **Gauss-Newton**, utilisé en DIC, remplace la courbure par $K = \int_0^{2\pi} \big(I_t'\big)^2\,\mathrm dX = \pi$ : on garde le premier terme
-  de $\Pi''$ et on néglige celui qui contient $I_t''$. Ici, $u_{k+1} = u_k - \sin(u_k - u^*)$.
+* **Newton-Raphson** : en $u_k$, on remplace $R$ par sa droite tangente, $R(u_k + \Delta u) \approx R_k + K_k\,\Delta u$, et on l'annule :
+  $\Delta u = -R_k / K_k$. C'est la même chose que minimiser la parabole tangente à $\Pi$ en $u_k$. Ici, $u_{k+1} - u^* = (u_k - u^*) - \tanh(u_k - u^*)$.
+* **Gauss-Newton**, utilisé en DIC, écrit $\Pi'' = (r')^2 + r\,r''$ et ne garde que le premier terme, toujours positif :
+  $K = (r')^2 = \cosh^2\!\big(\frac{u - u^*}{2}\big)$. C'est l'analogue de $\int (I_t')^2$ ; le terme négligé, $r\,r''$, contient la dérivée seconde
+  et s'annule à la solution. Ici, $u_{k+1} - u^* = (u_k - u^*) - 2\tanh\!\big(\frac{u_k - u^*}{2}\big)$.
 
 **Comment on passe de $u_k$ à $u_{k+1}$ sur la figure.** Choisissez $u_k$ avec le curseur (point noir), puis :
 
@@ -139,11 +140,13 @@ C'est exactement l'énergie image de la DIC, avec un champ de déplacement rédu
    À gauche, c'est le fond de la parabole rouge.
 4. **On recommence** depuis le nouvel itéré (cercle rouge, reporté sur les deux courbes) : placez le curseur sur $u_{k+1}$ pour faire l'itération suivante.
 
-Deux constructions sont superposées. En **rouge**, Gauss-Newton, utilisé en DIC : la droite passe par le point exact $(u_k, R_k)$,
-mais avec la pente approchée $K = \int (I_t')^2\,\mathrm dX$. En **gris clair**, à l'arrière, Newton-Raphson exact : la vraie tangente
+Deux constructions sont superposées. En **rouge**, Gauss-Newton : la droite passe par le point exact $(u_k, R_k)$,
+mais avec la pente approchée $K = (r')^2$. En **gris clair**, à l'arrière, Newton-Raphson : la vraie tangente
 (pente $\Pi''(u_k)$), la vraie parabole de Taylor et son propre $u_{k+1}$. Les courbes bleues, elles, sont exactes.
-Près de la solution (pointillés verticaux), rouge et gris coïncident. Loin d'elle, la vraie courbure diminue puis devient négative ($|u_k - u^*| > \pi/2$) :
-Newton-Raphson fait alors un pas trop grand, puis part vers le maximum, alors que Gauss-Newton avance toujours dans la bonne direction.
+Près de la solution (pointillés verticaux), rouge et gris coïncident. Loin d'elle, la parabole de Newton-Raphson est bien plus étroite
+que l'énergie : on avance d'environ 1 par pas. En partant de $u_k - u^* = 3$, les écarts successifs valent
+$3 \to 2{,}0 \to 1{,}04 \to 0{,}26 \to 0{,}006 \to 10^{-7}$ : quelques pas lents, puis la convergence quadratique, où le nombre de chiffres exacts double
+à chaque itération. Ici, Gauss-Newton sous-estime la courbure et fait des pas plus grands ($3 \to 1{,}19 \to 0{,}12 \to 10^{-4}$).
 
 ```{=html}
 {{< include Resources/newton_1d.html >}}
