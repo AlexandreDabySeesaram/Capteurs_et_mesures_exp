@@ -117,20 +117,33 @@ et on suit en parallèle le même calcul sur un problème à **une seule inconnu
 ::: {.callout-tip collapse="false"}
 ## Le fil rouge 1D : résidu et tangente
 
-On prend un signal 1D $I_0(X)$ et sa version translatée $I_t$. La seule inconnue est la translation $u$ (un nombre), et on minimise
-$$\Pi(u) = \int \frac12\Big(I_0(X) - I_t(X + u)\Big)^2\,\mathrm dX .$$
+On prend le signal le plus simple possible, $I_0(X) = \sin X$, et l'image courante translatée de $u^* = 1{,}5$ pixel :
+$I_t(x) = \sin(x - u^*)$. La seule inconnue est la translation $u$ (un nombre). Sur une période, l'énergie image se calcule à la main :
+$$\Pi(u) = \int_0^{2\pi} \frac12\Big(I_0(X) - I_t(X + u)\Big)^2\,\mathrm dX = \pi\,\big(1 - \cos(u - u^*)\big).$$
 C'est exactement l'énergie image de la DIC, avec un champ de déplacement réduit à une constante.
 
-* Le **résidu** est la dérivée de l'énergie : $R(u) = \Pi'(u)$. En 1D c'est un **nombre**, la pente de la courbe $\Pi(u)$.
-  Il est nul au minimum.
-* La **tangente** est la dérivée du résidu : $K(u) = R'(u) = \Pi''(u)$, la courbure de l'énergie. En 1D c'est aussi un nombre,
-  la pente de la droite tangente à la courbe $R(u)$.
+* Le **résidu** est la dérivée de l'énergie : $R(u) = \Pi'(u) = \pi \sin(u - u^*)$. En 1D c'est un **nombre**, la pente de la courbe $\Pi(u)$.
+  Il est nul à la solution $u = u^*$.
+* La **tangente** est la dérivée du résidu : $K(u) = R'(u) = \Pi''(u) = \pi\cos(u - u^*)$, la courbure de l'énergie.
+  En 1D c'est aussi un nombre, la pente de la droite tangente à la courbe $R(u)$.
 * **Newton** : en $u_k$, on remplace $R$ par sa droite tangente, $R(u_k + \Delta u) \approx R_k + K_k\,\Delta u$, et on l'annule :
-  $\Delta u = -R_k / K_k$. C'est la même chose que minimiser la parabole tangente à $\Pi$ en $u_k$.
+  $\Delta u = -R_k / K_k$. C'est la même chose que minimiser la parabole tangente à $\Pi$ en $u_k$. Ici, $u_{k+1} = u_k - \tan(u_k - u^*)$.
+* **Gauss-Newton**, utilisé en DIC, remplace la courbure par $K = \int_0^{2\pi} \big(I_t'\big)^2\,\mathrm dX = \pi$ : on garde le premier terme
+  de $\Pi''$ et on néglige celui qui contient $I_t''$. Ici, $u_{k+1} = u_k - \sin(u_k - u^*)$.
 
-Déplacez le curseur pour choisir l'itéré $u_k$. À gauche, la pente de l'énergie en $u_k$ est le résidu $R_k$, et le minimum de la parabole
-tangente donne $u_{k+1}$. À droite, la pente du résidu est la tangente $K_k$, et la droite tangente s'annule en $u_{k+1} = u_k - R_k/K_k$.
-Partant d'assez près, $u_{k+1}$ tombe presque sur la solution (pointillés) ; partant de trop loin, l'énergie n'est plus une parabole et le pas peut dépasser.
+**Comment on passe de $u_k$ à $u_{k+1}$ sur la figure.** Choisissez $u_k$ avec le curseur (point noir), puis :
+
+1. **On lit le résidu** $R_k$ : c'est la hauteur du point noir à droite, et la pente de la droite tangente noire à gauche.
+2. **On lit la tangente** $K_k$ : c'est la pente de la droite rouge à droite (le petit triangle rouge : on avance de 1, on monte de $K_k$).
+3. **On suit la droite rouge jusqu'à zéro.** Elle coupe l'axe en $u_{k+1}$ : le pas est la flèche rouge, $\Delta u = -R_k/K_k$.
+   À gauche, c'est le fond de la parabole rouge.
+4. **On recommence** depuis le nouvel itéré (cercle rouge, reporté sur les deux courbes) : placez le curseur sur $u_{k+1}$ pour faire l'itération suivante.
+
+Deux constructions sont superposées. En **rouge**, Gauss-Newton, utilisé en DIC : la droite passe par le point exact $(u_k, R_k)$,
+mais avec la pente approchée $K = \int (I_t')^2\,\mathrm dX$. En **gris clair**, à l'arrière, Newton-Raphson exact : la vraie tangente
+(pente $\Pi''(u_k)$), la vraie parabole de Taylor et son propre $u_{k+1}$. Les courbes bleues, elles, sont exactes.
+Près de la solution (pointillés verticaux), rouge et gris coïncident. Loin d'elle, la vraie courbure diminue puis devient négative ($|u_k - u^*| > \pi/2$) :
+Newton-Raphson fait alors un pas trop grand, puis part vers le maximum, alors que Gauss-Newton avance toujours dans la bonne direction.
 
 ```{=html}
 {{< include Resources/newton_1d.html >}}
