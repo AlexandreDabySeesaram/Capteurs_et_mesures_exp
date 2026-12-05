@@ -1,0 +1,274 @@
+---
+title: "Lab 2 : essais de traction & corrélation d'images"
+subtitle: "Lab de mécanique des solides"
+toc: true
+linestretch: 1.75
+---
+
+::: {.hidden}
+$$
+\newcommand{\vect}[1]{\underline{#1}}
+\newcommand{\tens}[1]{\underline{\underline{#1}}}
+\newcommand{\tensq}[1]{\underline{\underline{\underline{\underline{#1}}}}}
+$$
+:::
+
+## Objectifs
+
+Lors d'un essai de traction, la machine mesure l'effort appliqué et une caméra photographie la surface mouchetée de l'éprouvette.
+Dans ce lab, on combine ces deux mesures pour **déterminer le module d'Young $E$ et le coefficient de Poisson $\nu$** d'une éprouvette d'**acier**,
+et pour **estimer l'incertitude** sur ces résultats. Les déformations sont mesurées par une **corrélation d'images numériques**
+(DIC, *Digital Image Correlation*) globale par éléments finis, qui ne linéarise pas l'image (grands déplacements), que vous complétez vous-mêmes.
+À la fin du lab, vous saurez :
+
+* écrire la corrélation d'images comme la minimisation d'une énergie (énergie image + régularisation mécanique) ;
+* comprendre comment on en obtient le résidu et la tangente (dérivation symbolique, approximation de Gauss-Newton) et pourquoi on résout par Newton avec recherche linéaire ;
+* déduire des déformations moyennes du champ de déplacement mesuré, en petites perturbations ;
+* identifier des paramètres matériau par minimisation d'une fonction coût (descente de gradient) ;
+* calculer la sensibilité du résultat à chaque grandeur mesurée et construire un budget d'incertitude ;
+* évaluer l'effet des choix de l'expérimentateur (régularisation, taille des éléments) sur le module identifié.
+
+## Notions de base
+
+### L'essai de traction et la loi de Hooke
+
+Ce lab fait le lien avec le cours d'élasticité. Dans le domaine élastique linéaire et isotrope, la **loi de Hooke** relie
+le tenseur des contraintes $\tens\sigma$ au tenseur des déformations $\tens\varepsilon$ par deux constantes seulement,
+le module d'Young $E$ et le coefficient de Poisson $\nu$ :
+$$\tens\varepsilon = \frac{1+\nu}{E}\,\tens\sigma - \frac{\nu}{E}\,\operatorname{tr}(\tens\sigma)\,\tens I
+\qquad\Longleftrightarrow\qquad
+\tens\sigma = \lambda\,\operatorname{tr}(\tens\varepsilon)\,\tens I + 2\mu\,\tens\varepsilon,$$
+avec les coefficients de Lamé $\lambda = \dfrac{E\nu}{(1+\nu)(1-2\nu)}$ et $\mu = \dfrac{E}{2(1+\nu)}$.
+
+Dans la zone utile d'une éprouvette de traction, de section $S_0 = w\,e$ (largeur × épaisseur) soumise à un effort $F$,
+la contrainte est **uniaxiale et homogène** :
+$$\tens\sigma = \sigma\;\vect e_x \otimes \vect e_x, \qquad \sigma = \frac{F}{S_0} .$$
+La loi de Hooke se réduit alors à
+$$\varepsilon_{xx} = \frac{\sigma}{E}, \qquad \varepsilon_{yy} = \varepsilon_{zz} = -\nu\,\frac{\sigma}{E} = -\nu\,\varepsilon_{xx}.$$
+
+* $E$ est la pente de la courbe $\sigma(\varepsilon_{xx})$ : il faut mesurer l'**effort** (capteur de la machine), la **section** (pied à coulisse)
+  et la **déformation longitudinale**.
+* $\nu$ est le rapport $-\varepsilon_{yy}/\varepsilon_{xx}$ : il faut aussi la **déformation transverse**, environ trois fois plus petite.
+* Pour un acier, $E \approx 210$ GPa : à la limite d'élasticité, $\varepsilon_{xx}$ ne dépasse pas 0,2 %. Mesurer la déformation par
+  le déplacement de la traverse est peu fiable (glissement dans les mors, souplesse de la machine) : on la mesure directement
+  **sur la zone utile**, par corrélation d'images.
+
+Les déformations restant petites, on est en **petites perturbations** (HPP) :
+$$\tens\varepsilon = \frac12\big(\tens\nabla\,\vect u + (\tens\nabla\,\vect u)^{\mathsf T}\big), \qquad \varepsilon_{xx} = u_{x,x}, \qquad \varepsilon_{yy} = u_{y,y}$$
+(la virgule désigne la dérivation : $u_{x,x} = \partial u_x / \partial x$). Comme le champ est homogène, on moyenne ces dérivées
+sur toute la zone d'intérêt, ce qui réduit fortement l'effet du bruit de mesure.
+
+### Estimer $E$ et $\nu$ par moindres carrés
+
+Un essai fournit $n$ paliers de chargement $k$, chacun avec un effort $F_k$ et des déformations moyennes $\varepsilon_{xx,k}$, $\varepsilon_{yy,k}$.
+Ces mesures sont bruitées : aucun couple $(E, \nu)$ ne vérifie exactement toutes les équations de Hooke. On cherche celui qui les vérifie
+**au mieux**, au sens des moindres carrés :
+$$J(E, \nu) = \sum_{k=1}^{n} \frac12\left(\frac{E\,\varepsilon_{xx,k} - F_k / S_0}{\sigma_{\text{réf}}}\right)^2
++ \frac12\left(\frac{\varepsilon_{yy,k} + \nu\,\varepsilon_{xx,k}}{\varepsilon_{\text{réf}}}\right)^2 .$$
+Les échelles $\sigma_{\text{réf}}$ et $\varepsilon_{\text{réf}}$ rendent les deux termes sans dimension et comparables.
+
+**Solution explicite.** Ici le modèle est linéaire en $E$ et en $\nu$ : en annulant les dérivées de $J$, on trouve
+$$E^* = \frac{\sum_k \sigma_k\,\varepsilon_{xx,k}}{\sum_k \varepsilon_{xx,k}^2}, \qquad
+\nu^* = -\frac{\sum_k \varepsilon_{xx,k}\,\varepsilon_{yy,k}}{\sum_k \varepsilon_{xx,k}^2},$$
+c'est-à-dire la pente de la droite de régression passant par l'origine. Dans le notebook, on minimise pourtant $J$ par
+**descente de gradient** : c'est la méthode qui reste valable quand le modèle n'est plus linéaire en ses paramètres.
+Ces formules servent de vérification.
+
+**Quand le champ n'est pas homogène.** En traction simple, $\nu$ se déduit d'une déformation transverse très petite, donc très sensible au bruit.
+Une éprouvette **trouée** crée un champ hétérogène (solution de Kirsch, en contraintes planes) dont la forme dépend de $\nu$ :
+comparer *tout le champ* mesuré au champ théorique, et non plus deux moyennes, identifie $\nu$ bien mieux. C'est là que la mesure de champ
+par corrélation d'images prend tout son intérêt (partie bonus du notebook).
+
+### La corrélation d'images
+
+**Conservation du niveau de gris.** On note $I_0$ l'image de référence et $I_t$ l'image courante. Si l'éclairage ne change pas,
+chaque point matériel garde son niveau de gris en se déplaçant : le point $\vect X$ de la configuration de référence se retrouve en $\vect x$, image par la transformation $\vect\varphi$ de la mécanique des milieux continus :
+$$\vect x = \vect\varphi(\vect X) = \vect X + \vect u(\vect X) .$$
+On a alors
+$$I_t\big(\vect\varphi(\vect X)\big) = I_0(\vect X).$$
+Pour que cette relation permette de retrouver $\vect u$, la surface doit présenter une texture aléatoire et contrastée :
+c'est le rôle du **mouchetis** de peinture projeté sur l'éprouvette.
+
+**Une énergie à minimiser.** Une seule équation scalaire par pixel ne suffit pas à déterminer les deux composantes de $\vect u$,
+et les images sont bruitées. On cherche donc le champ qui minimise l'écart entre les images sur toute la zone d'intérêt $\Omega$,
+complété par une énergie mécanique pondérée par $\alpha$ :
+$$\Pi[\vect u] = \int_\Omega \frac12 \Big(I_0(\vect X) - I_t\big(\vect\varphi(\vect X)\big)\Big)^2 \mathrm d\vect X
++ \alpha \int_\Omega \frac12\,\tens\varepsilon : \tensq C : \tens\varepsilon \;\mathrm d\vect X .$$
+
+* Le second terme est l'énergie élastique linéaire du cours d'élasticité : il pénalise les champs irréguliers.
+  Il n'est valable qu'en HPP : en grandes transformations, une rotation de corps rigide aurait une énergie non nulle et serait pénalisée à tort.
+* Le premier terme n'est jamais linéarisé : $I_t$ est toujours évaluée à la position courante, ce qui autorise de grands **déplacements**
+  (l'éprouvette glisse dans les mors) même si les **déformations** restent petites.
+* Chaque image est comparée à $I_0$ (formulation lagrangienne totale) : les erreurs ne s'accumulent pas d'une image à l'autre.
+
+**Discrétisation par éléments finis.** Le déplacement est cherché sous la forme
+$$\vect u(\vect X) = \sum_a N_a(\vect X)\,\vect U_a :$$
+les inconnues $\vect U_a$ sont les déplacements des nœuds d'un maillage d'éléments carrés Q4 de côté $h$, et les fonctions de forme
+$N_a$ interpolent entre les nœuds. Le champ obtenu est **continu** : une fissure, qui crée un saut de déplacement, ne peut pas être représentée
+et apparaît dans le résidu $|I_0 - I_t(\vect\varphi)|$. Les pixels servent de points d'intégration.
+
+### Résidu, tangente et gradient de l'image
+
+On cherche le champ $\vect u$ qui minimise $\Pi[\vect u]$. Comme pour une fonction d'une variable, on écrit que la dérivée
+s'annule, puis on résout cette équation non linéaire par la méthode de Newton. On fait d'abord le calcul sur le **champ continu**
+$\vect u(\vect X)$, et on ne passe aux éléments finis qu'à la fin. On détaille ici le terme image, le plus délicat,
+et on suit en parallèle le même calcul sur un problème à **une seule inconnue**.
+
+::: {.callout-tip collapse="false"}
+## Le fil rouge 1D : résidu et tangente
+
+On prend un signal 1D $I_0(X)$ et sa version translatée $I_t$. La seule inconnue est la translation $u$ (un nombre), et on minimise
+$$\Pi(u) = \int \frac12\Big(I_0(X) - I_t(X + u)\Big)^2\,\mathrm dX .$$
+C'est exactement l'énergie image de la DIC, avec un champ de déplacement réduit à une constante.
+
+* Le **résidu** est la dérivée de l'énergie : $R(u) = \Pi'(u)$. En 1D c'est un **nombre**, la pente de la courbe $\Pi(u)$.
+  Il est nul au minimum.
+* La **tangente** est la dérivée du résidu : $K(u) = R'(u) = \Pi''(u)$, la courbure de l'énergie. En 1D c'est aussi un nombre,
+  la pente de la droite tangente à la courbe $R(u)$.
+* **Newton** : en $u_k$, on remplace $R$ par sa droite tangente, $R(u_k + \Delta u) \approx R_k + K_k\,\Delta u$, et on l'annule :
+  $\Delta u = -R_k / K_k$. C'est la même chose que minimiser la parabole tangente à $\Pi$ en $u_k$.
+
+![Une itération de Newton sur l'exemple 1D. À gauche, la pente de l'énergie en $u_k$ est le résidu $R_k$ ; le minimum de la parabole tangente donne $u_{k+1}$. À droite, la pente du résidu est la tangente $K_k$ ; la droite tangente s'annule en $u_{k+1} = u_k - R_k/K_k$, déjà très proche de la solution (pointillés).](Resources/newton_1d.svg){#fig-newton width=100% fig-alt="Deux graphes. À gauche, l'énergie en fonction de la translation, avec la parabole tangente au point u_k et un triangle de pente R_k. À droite, le résidu en fonction de la translation, avec sa droite tangente de pente K_k qui coupe l'axe horizontal en u_k+1, près de la solution."}
+
+En DIC, l'inconnue n'est plus un nombre mais un champ : le résidu devient un **vecteur** (deux composantes par nœud)
+et la tangente une **matrice**. Les étapes ci-dessous rappellent à chaque fois la version 1D.
+:::
+
+**Étape 1 : faire varier le déplacement.** On perturbe le champ courant d'une petite variation $\delta\vect u(\vect X)$, quelconque.
+La transformation devient $\vect\varphi + \delta\vect u$ : chaque point se décale de $\delta\vect u$.
+
+*En 1D :* la translation passe de $u$ à $u + \delta u$.
+
+**Étape 2 : comment varie l'image.** Un développement de Taylor de l'image courante autour de la position $\vect\varphi$ donne
+$$I_t(\vect\varphi + \delta\vect u) \approx I_t(\vect\varphi) + \vect\nabla I_t(\vect\varphi)\cdot\delta\vect u .$$
+C'est ici qu'apparaît le **gradient de l'image courante**, évalué à la position déformée : il dit de combien le niveau de gris
+lu change quand on décale le point.
+
+*En 1D :* $I_t(X + u + \delta u) \approx I_t(X + u) + I_t'(X + u)\,\delta u$ ; le gradient se réduit à la dérivée $I_t'$.
+
+**Étape 3 : le résidu.** On note $r = I_0 - I_t(\vect\varphi)$ l'écart de niveau de gris. La variation de l'énergie image au premier ordre vaut
+$$\delta\Pi_{\text{img}} = \Pi_{\text{img}}[\vect u + \delta\vect u] - \Pi_{\text{img}}[\vect u] \approx -\int_\Omega r\;\vect\nabla I_t(\vect\varphi)\cdot\delta\vect u \;\mathrm d\vect X .$$
+Au minimum, cette variation est nulle **pour tout** $\delta\vect u$ : c'est l'équation à résoudre. L'écart $r$, multiplié par la pente
+de l'image, indique dans quel sens il faut déplacer chaque point.
+
+*En 1D :* $\delta\Pi = R(u)\,\delta u$ avec $R(u) = -\int r\,I_t'\,\mathrm dX$. La variation de l'énergie est **linéaire** en $\delta u$,
+et son coefficient est le résidu. En DIC, $\delta\Pi_{\text{img}}$ est de même linéaire en $\delta\vect u$ : c'est le résidu,
+écrit sous une forme qui ne dépend pas encore de la discrétisation.
+
+**Étape 4 : la tangente.** On calcule maintenant de combien varie le résidu quand le déplacement passe de $\vect u$ à $\vect u + \Delta\vect u$.
+Pour cela, on développe les deux facteurs qui dépendent de $\vect u$ :
+$$r[\vect u + \Delta\vect u] \approx r - \vect\nabla I_t\cdot\Delta\vect u,
+\qquad
+\vect\nabla I_t(\vect\varphi + \Delta\vect u) \approx \vect\nabla I_t + \tens{\nabla\nabla} I_t\cdot\Delta\vect u .$$
+En reportant dans l'expression de l'étape 3 et en ne gardant que les termes du premier ordre en $\Delta\vect u$ :
+$$\begin{aligned}
+\delta\Pi_{\text{img}}[\vect u + \Delta\vect u] - \delta\Pi_{\text{img}}[\vect u]
+&\approx \int_\Omega \big(\vect\nabla I_t\cdot\delta\vect u\big)\big(\vect\nabla I_t\cdot\Delta\vect u\big)\,\mathrm d\vect X \\[1ex]
+&\quad - \underbrace{\int_\Omega r\;\delta\vect u\cdot\tens{\nabla\nabla} I_t\cdot\Delta\vect u\,\mathrm d\vect X}_{\text{négligé}} .
+\end{aligned}$$
+Newton choisit la correction $\Delta\vect u$ qui annule le résidu linéarisé, pour tout $\delta\vect u$ :
+$$\delta\Pi_{\text{img}}[\vect u] + \Big(\delta\Pi_{\text{img}}[\vect u + \Delta\vect u] - \delta\Pi_{\text{img}}[\vect u]\Big) = 0 ,$$
+puis on met à jour $\vect u \leftarrow \vect u + \Delta\vect u$.
+
+*En 1D :* $R(u + \Delta u) - R(u) \approx K\,\Delta u$, avec $K = \int (I_t')^2\,\mathrm dX - \int r\,I_t''\,\mathrm dX$.
+Newton écrit $R + K\,\Delta u = 0$ : c'est la droite tangente de la figure de droite.
+
+**Étape 5 : passage aux éléments finis.** On remplace le champ continu par son interpolation à partir des valeurs aux nœuds (voir ci-dessus),
+et de même pour les variations : $\delta\vect u = \sum_a N_a\,\delta\vect U_a$ et $\Delta\vect u = \sum_b N_b\,\Delta\vect U_b$.
+
+*Le résidu.* En reportant $\delta\vect u$ dans l'étape 3, la variation de l'énergie devient une somme sur les nœuds :
+$$\delta\Pi_{\text{img}} = \sum_a \delta\vect U_a\cdot\vect R_a,
+\qquad
+\vect R_a = -\int_\Omega r\;N_a\,\vect\nabla I_t\;\mathrm d\vect X .$$
+Comme en 1D, où $\delta\Pi = R\,\delta u$, le résidu $\vect R_a$ est le coefficient de la variation $\delta\vect U_a$ du nœud $a$.
+C'est un vecteur à deux composantes ($x$, $y$) : il indique dans quelle direction pousser le nœud pour faire baisser l'énergie.
+
+*La tangente et le produit tensoriel.* Le produit de deux produits scalaires peut s'écrire avec une matrice. Le produit tensoriel
+$\vect a \otimes \vect b$ de deux vecteurs est la matrice définie par son action sur un vecteur, $(\vect a \otimes \vect b)\cdot\vect c = \vect a\,(\vect b\cdot\vect c)$ ;
+en composantes, $(\vect a \otimes \vect b)_{ij} = a_i\,b_j$. On a donc
+$$\big(\vect\nabla I_t\cdot\delta\vect u\big)\big(\vect\nabla I_t\cdot\Delta\vect u\big) = \delta\vect u\cdot\big(\vect\nabla I_t\otimes\vect\nabla I_t\big)\cdot\Delta\vect u,$$
+avec
+$$\vect\nabla I_t\otimes\vect\nabla I_t = \begin{pmatrix} I_{t,x}^2 & I_{t,x}\,I_{t,y} \\ I_{t,x}\,I_{t,y} & I_{t,y}^2 \end{pmatrix}.$$
+Cette matrice a un sens géométrique simple. Appliquée à un déplacement parallèle au gradient, elle le multiplie par $\|\vect\nabla I_t\|^2$ ;
+appliquée à un déplacement perpendiculaire au gradient, elle donne zéro. Un pixel ne « voit » donc que la composante du déplacement
+le long du gradient de l'image : glisser le long d'une ligne de niveau ne change pas le niveau de gris lu.
+En reportant $\delta\vect u$ et $\Delta\vect u$, on obtient un bloc $2\times2$ par couple de nœuds $(a, b)$ :
+$$\tens K_{ab} = \int_\Omega N_a N_b\;\vect\nabla I_t \otimes \vect\nabla I_t\;\mathrm d\vect X .$$
+En rassemblant tous les nœuds, on obtient le système linéaire de Newton
+$$\tens K\,\Delta\vect U = -\vect R .$$
+
+| | Exemple 1D | DIC éléments finis |
+|:--|:--|:--|
+| Inconnue | la translation $u$ (un nombre) | les déplacements nodaux $\vect U$ (deux par nœud) |
+| Résidu | $R = \Pi'(u)$, un nombre | $\vect R$, un vecteur (un $\vect R_a$ par nœud) |
+| Tangente | $K = \Pi''(u)$, un nombre | $\tens K$, une matrice (un bloc $\tens K_{ab}$ par couple de nœuds) |
+| Itération de Newton | $\Delta u = -R/K$ | $\tens K\,\Delta\vect U = -\vect R$ |
+
+Quelques remarques :
+
+* Le terme négligé fait intervenir les dérivées secondes de l'image, très bruitées, multipliées par l'écart $r$ qui tend vers zéro
+  à la convergence. C'est l'**approximation de Gauss-Newton**, qui donne une tangente toujours symétrique positive.
+* Sans gradient d'image, ni résidu ni tangente : une zone uniforme ($\vect\nabla I_t = \vect 0$) ne donne aucune information.
+  C'est la régularisation qui y fixe le déplacement.
+* Le gradient $\vect\nabla I_t$ est calculé par transformée de Fourier (dérivation spectrale), puis interpolé aux positions déformées.
+* La régularisation apporte un terme de même nature, qui ne dépend pas de $\vect u$ puisque l'énergie élastique est quadratique :
+  $$\alpha\int_\Omega \tens\varepsilon(\delta\vect u) : \tensq C : \tens\varepsilon(\Delta\vect u)\;\mathrm d\vect X .$$
+  Après discrétisation, c'est la matrice de rigidité classique des éléments finis.
+* Dans le notebook, vous n'écrivez que les **énergies** : SymPy en déduit automatiquement $\vect R$ et $\tens K$ par ces mêmes dérivations.
+
+**Recherche linéaire.** Loin de la solution, $\Pi$ n'est pas quadratique et le pas de Newton complet peut faire augmenter l'énergie :
+on divise le pas par deux tant que l'énergie ne baisse pas assez.
+
+### Sensibilités et incertitudes
+
+Le module identifié dépend de toutes les données $\vect p$ : largeur $w$, épaisseur $e$, efforts $F_k$, déformations mesurées.
+Pour savoir lesquelles comptent, on calcule la **sensibilité** $\mathrm dE/\mathrm dp$ de $E$ à chacune.
+
+**Théorème des fonctions implicites.** À l'optimum, le gradient de la fonction coût est nul : $\vect\nabla_{\vect\theta} J(\vect\theta^*, \vect p) = \vect 0$,
+avec $\vect\theta = (E, \nu)$. Si une donnée varie, l'optimum se déplace de façon à garder ce gradient nul. En dérivant cette condition :
+$$\frac{\mathrm d\vect\theta^*}{\mathrm d\vect p} = -\,\tens{\mathcal H}^{-1}\,\frac{\partial^2 J}{\partial\vect\theta\,\partial\vect p},
+\qquad \tens{\mathcal H} = \frac{\partial^2 J}{\partial\vect\theta^2}.$$
+Toutes ces dérivées sont obtenues symboliquement à partir de votre fonction coût, sans formule à établir à la main.
+
+* Vérification immédiate : comme $E^* \propto 1/(w\,e)$, la sensibilité relative $\frac{w}{E}\frac{\partial E}{\partial w}$ doit valoir $-1$,
+  et de même pour $e$. Une erreur de 1 % sur l'épaisseur donne 1 % d'erreur sur $E$.
+* À l'inverse, une erreur sur la déformation pèse d'autant plus que les déformations sont petites : c'est la difficulté propre aux métaux.
+
+**Propagation des incertitudes (GUM).** Si les données sont indépendantes, d'incertitudes-types $u(p_i)$ (résolution du pied à coulisse,
+classe du capteur d'effort, bruit de la DIC), la loi de propagation donne
+$$u(E)^2 = \sum_i \left(\frac{\partial E}{\partial p_i}\right)^2 u(p_i)^2 .$$
+On donne le résultat avec l'**incertitude élargie** $U(E) = 2\,u(E)$, qui correspond à un niveau de confiance d'environ 95 %.
+Chaque terme de la somme est la contribution d'une source : le **budget d'incertitude** montre laquelle domine et donc quel instrument améliorer.
+
+**Les choix de l'expérimentateur.** La régularisation $\alpha$ et la taille des éléments $h$ ne sont pas des données mesurées, mais elles
+modifient le champ mesuré : trop de régularisation ou des éléments trop grands lissent la mesure, trop peu laissent passer le bruit.
+Leur effet est un **biais**, que l'on évalue en balayant leurs valeurs et non par la formule du GUM.
+
+## Déroulé
+
+Le lab se fait dans un notebook à compléter, qui s'exécute **directement dans le navigateur** : [ouvrir le notebook](marimo/site/index.html).
+On met d'abord la méthode au point sur un **essai synthétique** dont on connaît la réponse ; le jour du TP, les mêmes cellules
+traitent les images réelles de l'essai (fichier `.npz` fourni par l'enseignant).
+
+1. **Données et formulation** (~15 min) : images de l'essai, choix de la zone d'intérêt, énergie de la DIC, gradient spectral de l'image, éléments finis Q4.
+2. **Énergies** (~30 min) : énergie image (TODO 1) et énergie de régularisation élastique (TODO 2) écrites avec SymPy ; résidu et tangente en sont déduits automatiquement.
+3. **Corrélation** (~15 min) : Newton avec recherche linéaire sur toute la séquence d'images, analyse des champs mesurés.
+4. **Post-traitement et identification** (~35 min) : déformations moyennes (TODO 3), fonction coût (TODO 4) et descente de gradient (TODO 5).
+5. **Incertitudes** (~25 min) : sensibilités symboliques, budget d'incertitude, influence de $\alpha$ et $h$ sur le module identifié, puis cas d'une fissure que la cinématique continue ne peut pas capter.
+6. **Bonus : plaque trouée** : identification de $\nu$ sur un champ hétérogène, comparé à la solution de Kirsch.
+
+Dans le notebook, les cellules marquées **TODO** sont à compléter ; des indices et des vérifications automatiques vous guident.
+
+## Rendu
+
+Enregistrez votre travail avec `Ctrl/Cmd + S`, puis téléchargez le notebook (menu ☰ → *Export…* → *Python* → *Export notebook source*).
+Renommez le fichier `NOM_Prenom_TP2.py` et déposez-le à l'endroit indiqué par votre enseignant.
+Indiquez dans votre rendu les valeurs de $E$ et de $\nu$ avec leur incertitude élargie, et la source d'incertitude dominante.
+
+## Pour aller plus loin
+
+* F. Hild, S. Roux, « Comparison of local and global approaches to digital image correlation », *Experimental Mechanics*, 52, 2012.
+* M. Genet, C. T. Stoeck, C. von Deuster, L. C. Lee, S. Kozerke, « Equilibrated warping: Finite element image registration with finite strain equilibrium gap regularization », *Medical Image Analysis*, 50, 2018.
+* M. Genet, « Finite strain formulation of the discrete equilibrium gap principle: application to mechanically consistent regularization for large motion tracking », *Comptes Rendus. Mécanique*, 351, p. 429-458, 2023, [doi:10.5802/crmeca.228](https://doi.org/10.5802/crmeca.228).
+* M. A. Sutton, J.-J. Orteu, H. Schreier, *Image Correlation for Shape, Motion and Deformation Measurements*, Springer, 2009.
+* JCGM 100:2008, *Évaluation des données de mesure : guide pour l'expression de l'incertitude de mesure* (GUM).
