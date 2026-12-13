@@ -104,9 +104,9 @@ NR = dict(legendgroup="nr")
 GN = dict(legendgroup="gn")
 styles = [
     # Newton-Raphson exact, en gris clair
-    dict(name="Newton-Raphson exact : parabole de Taylor (vraie " + M("Π″") + ")", mode="lines", line=dict(color=CLAIR, width=3), col=1, **NR),
+    dict(name="Newton-Raphson exact : parabole de Taylor (vraie " + M("Π″") + ")", mode="lines", line=dict(color=CLAIR, width=6), col=1, **NR),
     dict(name="extremum NR", mode="markers", marker=dict(color=CLAIR, size=12), showlegend=False, col=1, **NR),
-    dict(name="Newton-Raphson exact : vraie tangente à " + M("R") + " (pente " + M("Π″") + ")", mode="lines", line=dict(color=CLAIR, width=3), col=2, **NR),
+    dict(name="Newton-Raphson exact : vraie tangente à " + M("R") + " (pente " + M("Π″") + ")", mode="lines", line=dict(color=CLAIR, width=6), col=2, **NR),
     dict(name="pas NR", mode="lines+markers", line=dict(color=CLAIR, width=5),
          marker=dict(symbol=["line-ns", "arrow"], angleref="previous", size=[10, 16], color=CLAIR), showlegend=False, col=2, **NR),
     dict(name="uₖ₊₁ NR", mode="markers", marker=dict(color=CLAIR, size=12), showlegend=False, col=2, **NR),
