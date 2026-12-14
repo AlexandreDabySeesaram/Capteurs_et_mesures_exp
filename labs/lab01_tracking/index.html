@@ -627,7 +627,7 @@ f_1 = \frac{(\beta_1 L)^2}{2\pi}\sqrt{\frac{EI}{m\,L^3}}, \qquad \beta_1 L \appr
 <p><span id="eq-caracteristique"><span class="math display">\[
 \cos(\beta L)\cosh(\beta L) = -1 ,
 \tag{6}\]</span></span></p>
-<p>qui a une infinité de racines <span class="math inline">\(\beta_n L\)</span>, une par mode. Cette équation <strong>n’a pas de solution analytique</strong> : ses racines se calculent numériquement, et on les lit dans une table (<a href="#tbl-modes" class="quarto-xref">Table&nbsp;1</a> ci-dessous). Ces nombres sans dimension dépendent des conditions aux limites <strong>et</strong> du numéro du mode, mais pas du matériau ni de la géométrie de la lame. <span class="math inline">\(\beta_n\)</span> est le <strong>nombre d’onde</strong> du mode <span class="math inline">\(n\)</span> : plus il est grand, plus la déformée ondule. Chaque mode a sa fréquence, donnée par <a href="#eq-mode1" class="quarto-xref">Équation&nbsp;5</a> avec <span class="math inline">\(\beta_n L\)</span> à la place de <span class="math inline">\(\beta_1 L\)</span>, d’où</p>
+<p>qui a une infinité de racines <span class="math inline">\(\beta_n L\)</span>, une par mode. Elle n’a pas de solution analytique : on utilise les valeurs tabulées (<a href="#tbl-modes" class="quarto-xref">Table&nbsp;1</a>). Ces nombres sans dimension dépendent des conditions aux limites <strong>et</strong> du numéro du mode, mais pas du matériau ni de la géométrie de la lame. <span class="math inline">\(\beta_n\)</span> est le <strong>nombre d’onde</strong> du mode <span class="math inline">\(n\)</span> : plus il est grand, plus la déformée ondule. Chaque mode a sa fréquence, donnée par <a href="#eq-mode1" class="quarto-xref">Équation&nbsp;5</a> avec <span class="math inline">\(\beta_n L\)</span> à la place de <span class="math inline">\(\beta_1 L\)</span>, d’où</p>
 <p><span id="eq-modes-superieurs"><span class="math display">\[
 \frac{f_n}{f_1} = \left(\frac{\beta_n L}{\beta_1 L}\right)^2 .
 \tag{7}\]</span></span></p>
@@ -638,18 +638,10 @@ Table&nbsp;1: Modes d’une poutre encastrée-libre.
 </figcaption>
 <div aria-describedby="tbl-modes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
-<colgroup>
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: center;">Mode <span class="math inline">\(n\)</span></th>
 <th style="text-align: center;"><span class="math inline">\(\beta_n L\)</span></th>
-<th style="text-align: center;"><span class="math inline">\((2n-1)\,\pi/2\)</span></th>
 <th style="text-align: center;"><span class="math inline">\(f_n / f_1\)</span></th>
 <th style="text-align: center;">Nœuds (position <span class="math inline">\(x/L\)</span>)</th>
 </tr>
@@ -657,45 +649,34 @@ Table&nbsp;1: Modes d’une poutre encastrée-libre.
 <tbody>
 <tr class="odd">
 <td style="text-align: center;">1</td>
-<td style="text-align: center;">1,8751</td>
-<td style="text-align: center;">1,5708</td>
+<td style="text-align: center;">1,875</td>
 <td style="text-align: center;">1</td>
 <td style="text-align: center;">aucun</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">2</td>
-<td style="text-align: center;">4,6941</td>
-<td style="text-align: center;">4,7124</td>
+<td style="text-align: center;">4,694</td>
 <td style="text-align: center;">6,27</td>
-<td style="text-align: center;">0,783</td>
+<td style="text-align: center;">0,78</td>
 </tr>
 <tr class="odd">
 <td style="text-align: center;">3</td>
-<td style="text-align: center;">7,8548</td>
-<td style="text-align: center;">7,8540</td>
+<td style="text-align: center;">7,855</td>
 <td style="text-align: center;">17,5</td>
-<td style="text-align: center;">0,504 ; 0,868</td>
+<td style="text-align: center;">0,50 ; 0,87</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">4</td>
-<td style="text-align: center;">10,9955</td>
-<td style="text-align: center;">10,9956</td>
+<td style="text-align: center;">10,996</td>
 <td style="text-align: center;">34,4</td>
-<td style="text-align: center;">0,358 ; 0,644 ; 0,906</td>
-</tr>
-<tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(n \geq 3\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(\approx (2n-1)\,\pi/2\)</span></td>
-<td style="text-align: center;"></td>
-<td style="text-align: center;"><span class="math inline">\(\approx \left(\frac{2n-1}{1{,}194}\right)^2\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(n - 1\)</span> nœuds</td>
+<td style="text-align: center;">0,36 ; 0,64 ; 0,91</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>Pour les modes élevés, <span class="math inline">\(\cosh(\beta L)\)</span> devient très grand, donc <span class="math inline">\(\cos(\beta L) \to 0\)</span> et <span class="math inline">\(\beta_n L \to (2n-1)\,\pi/2\)</span> (colonne 3) : dès le mode 3, l’approximation est exacte à <span class="math inline">\(10^{-4}\)</span> près. Les fréquences ne sont <strong>pas</strong> des multiples entiers de <span class="math inline">\(f_1\)</span>, contrairement aux harmoniques d’une corde (<span class="math inline">\(f_n = n f_1\)</span>) : <span class="math inline">\(f_2 \approx 6{,}27\,f_1\)</span>, <span class="math inline">\(f_3 \approx 17{,}5\,f_1\)</span>… Le mode <span class="math inline">\(n\)</span> a <span class="math inline">\(n-1\)</span> <strong>nœuds</strong>, des points où sa déformée s’annule : celui du mode 2 est à <span class="math inline">\(0{,}78\,L\)</span> de l’encastrement.</p>
+<p>Les fréquences ne sont <strong>pas</strong> des multiples entiers de <span class="math inline">\(f_1\)</span>, contrairement aux harmoniques d’une corde (<span class="math inline">\(f_n = n f_1\)</span>) : <span class="math inline">\(f_2 \approx 6{,}27\,f_1\)</span>, <span class="math inline">\(f_3 \approx 17{,}5\,f_1\)</span>… Le mode <span class="math inline">\(n\)</span> a <span class="math inline">\(n-1\)</span> <strong>nœuds</strong>, des points où sa déformée s’annule : celui du mode 2 est à <span class="math inline">\(0{,}78\,L\)</span> de l’encastrement.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -726,11 +707,11 @@ Table&nbsp;1: Modes d’une poutre encastrée-libre.
 <p><span class="math display">\[
 \cos(\beta L)\,\cosh(\beta L) = -1 .
 \]</span></p>
-<p>Elle n’a pas de solution analytique ; ses racines, calculées numériquement, sont données dans <a href="#tbl-modes" class="quarto-xref">Table&nbsp;1</a> (<span class="math inline">\(\beta_1 L \approx 1{,}875\)</span>, <span class="math inline">\(\beta_2 L \approx 4{,}694\)</span>, <span class="math inline">\(\beta_3 L \approx 7{,}855\)</span>…), une par mode. Chaque racine donne une pulsation propre en inversant la définition de <span class="math inline">\(\beta\)</span> :</p>
+<p>Ses racines, une par mode, sont données dans <a href="#tbl-modes" class="quarto-xref">Table&nbsp;1</a>. Chaque racine donne une pulsation propre en inversant la définition de <span class="math inline">\(\beta\)</span> :</p>
 <p><span class="math display">\[
 \omega_n = (\beta_n L)^2\,\sqrt{\frac{EI}{\mu L^4}} = (\beta_n L)^2\,\sqrt{\frac{EI}{m L^3}},
 \]</span></p>
-<p>d’où <a href="#eq-mode1" class="quarto-xref">Équation&nbsp;5</a> avec <span class="math inline">\(f_1 = \omega_1 / 2\pi\)</span>. Cette relation ne <strong>donne</strong> pas <span class="math inline">\(\beta_n\)</span> : elle convertit chaque racine <span class="math inline">\(\beta_n L\)</span> de l’équation caractéristique en pulsation. Les racines elles-mêmes n’ont pas d’expression exacte : on les calcule numériquement (<a href="#tbl-modes" class="quarto-xref">Table&nbsp;1</a>), et pour <span class="math inline">\(n \geq 3\)</span> on peut utiliser <span class="math inline">\(\beta_n L \approx (2n-1)\,\pi/2\)</span>. Il n’existe pas de formule exacte donnant <span class="math inline">\(\beta_n\)</span> à partir de <span class="math inline">\(\beta_1\)</span>. Pour une poutre posée sur deux appuis simples, on trouverait <span class="math inline">\(\beta_n L = n\pi\)</span> ; c’est l’encastrement et le bout libre qui donnent ces valeurs non entières.</p>
+<p>d’où <a href="#eq-mode1" class="quarto-xref">Équation&nbsp;5</a> avec <span class="math inline">\(f_1 = \omega_1 / 2\pi\)</span>. Pour une poutre posée sur deux appuis simples, on trouverait <span class="math inline">\(\beta_n L = n\pi\)</span> ; c’est l’encastrement et le bout libre qui donnent ces valeurs non entières.</p>
 </div>
 </div>
 </div>
