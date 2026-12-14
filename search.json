@@ -245,7 +245,7 @@
     "href": "labs/lab01_tracking/index.html#rendu",
     "title": "Lab 1 : dynamique du pendule de Huygens par analyse d’images",
     "section": "Rendu",
-    "text": "Rendu\nEnregistrez votre travail avec Ctrl/Cmd + S, puis téléchargez chaque notebook (menu ☰ → Export… → Python → Export notebook source). Renommez les fichiers NOM_Prenom_TP1.py et NOM_Prenom_TP2.py et déposez-les à l’endroit indiqué par votre enseignant.\nIndiquez dans votre rendu :\n\nla raideur en flexion de la lame avec son incertitude élargie, la source d’incertitude dominante, et la plus petite perte de raideur que votre mesure permettrait de détecter ;\nle tableau période / amplitude du pendule rouge, et votre conclusion sur son isochronisme ;\nles périodes du pendule de Huygens avec leurs incertitudes, votre conclusion sur son isochronisme, et la valeur de \\(g\\) qu’on en déduit.",
+    "text": "Rendu\nEnregistrez votre travail avec Ctrl/Cmd + S, puis téléchargez chaque notebook (menu  → Export… → Python → Export notebook source). Renommez les fichiers NOM_Prenom_TP1.py et NOM_Prenom_TP2.py et déposez-les à l’endroit indiqué par votre enseignant.\nIndiquez dans votre rendu :\n\nla raideur en flexion de la lame avec son incertitude élargie, la source d’incertitude dominante, et la plus petite perte de raideur que votre mesure permettrait de détecter ;\nle tableau période / amplitude du pendule rouge, et votre conclusion sur son isochronisme ;\nles périodes du pendule de Huygens avec leurs incertitudes, votre conclusion sur son isochronisme, et la valeur de \\(g\\) qu’on en déduit.",
     "crumbs": [
       "{{< iconify fa6-solid:rocket width=17 title=Binder >}}",
       "Labs",
