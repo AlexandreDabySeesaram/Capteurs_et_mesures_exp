@@ -89,17 +89,41 @@ $$I_t\big(\vect\varphi(\vect X)\big) = I_0(\vect X).$$
 Pour que cette relation permette de retrouver $\vect u$, la surface doit présenter une texture aléatoire et contrastée :
 c'est le rôle du **mouchetis** de peinture projeté sur l'éprouvette.
 
+![Principe de la corrélation d'images : le mouchetis de l'image de référence $I_0$ est transporté par la transformation $\vect\varphi$ ; le point matériel $\vect X$ se retrouve en $\vect x = \vect\varphi(\vect X)$ dans l'image courante $I_t$, avec le même niveau de gris.](Resources/conservation_niveau_gris.svg){#fig-conservation width=85% fig-align="center"}
+
 **Une énergie à minimiser.** Une seule équation scalaire par pixel ne suffit pas à déterminer les deux composantes de $\vect u$,
 et les images sont bruitées. On cherche donc le champ qui minimise l'écart entre les images sur toute la zone d'intérêt $\Omega$,
 complété par une énergie mécanique pondérée par $\alpha$ :
 $$\Pi[\vect u] = \int_\Omega \frac12 \Big(I_0(\vect X) - I_t\big(\vect\varphi(\vect X)\big)\Big)^2 \mathrm d\vect X
 + \alpha \int_\Omega \frac12\,\tens\varepsilon : \tensq C : \tens\varepsilon \;\mathrm d\vect X .$$
 
-* Le second terme est l'énergie élastique linéaire du cours d'élasticité : il pénalise les champs irréguliers.
+* Le second terme est l'énergie élastique linéaire du cours d'élasticité : il pénalise les déformations, et donc les champs irréguliers.
   Il n'est valable qu'en HPP : en grandes transformations, une rotation de corps rigide aurait une énergie non nulle et serait pénalisée à tort.
 * Le premier terme n'est jamais linéarisé : $I_t$ est toujours évaluée à la position courante, ce qui autorise de grands **déplacements**
   (l'éprouvette glisse dans les mors) même si les **déformations** restent petites.
 * Chaque image est comparée à $I_0$ (formulation lagrangienne totale) : les erreurs ne s'accumulent pas d'une image à l'autre.
+
+::: {.callout-note collapse="true"}
+## À propos de la régularisation
+
+Le terme $\alpha\int\frac12\,\tens\varepsilon : \tensq C : \tens\varepsilon$ pénalise l'**énergie de déformation elle-même**,
+pas seulement l'irrégularité du champ : il tire toute déformation vers zéro, même homogène, et impose la cinématique
+d'un matériau élastique de coefficient de Poisson $\nu_{\text{reg}}$.
+
+**En première approximation, ce n'est pas grave ici.** L'essai est élastique, les déformations sont petites et homogènes,
+et avec un $\alpha$ modéré l'énergie image, très informative sur un bon mouchetis, domine. Le biais reste faible
+et se concentre près des bords libres de la zone d'intérêt.
+
+**Sans connaissance préalable de la physique, c'est plus gênant.** En plasticité par exemple, les déformations sont grandes,
+localisées (bandes, striction) et quasi isochores : une régularisation élastique écrase les pics et étale les bandes.
+Il existe des régularisations moins biaisées, qui ne pénalisent pas les champs « raisonnables » :
+
+* l'**écart à l'équilibre** (*equilibrium gap*, M. Genet) pénalise le déséquilibre du champ aux nœuds intérieurs, et non son énergie :
+  un champ homogène, ou tout champ en équilibre, n'est pas pénalisé ;
+* la **régularisation de Tikhonov d'ordre élevé** pénalise les variations du gradient (dérivées secondes, ou sauts de $\nabla\vect u$
+  d'un élément à l'autre) : une déformation homogène n'est pas pénalisée, et aucune loi de comportement n'est supposée.
+  Sa longueur de lissage doit rester petite devant les détails à mesurer.
+:::
 
 **Discrétisation par éléments finis.** Le déplacement est cherché sous la forme
 $$\vect u(\vect X) = \sum_a N_a(\vect X)\,\vect U_a :$$
@@ -109,13 +133,119 @@ et apparaît dans le résidu $|I_0 - I_t(\vect\varphi)|$. Les pixels servent de 
 
 ### Résidu, tangente et gradient de l'image
 
-On cherche le champ $\vect u$ qui minimise $\Pi[\vect u]$. Comme pour une fonction d'une variable, on écrit que la dérivée
-s'annule, puis on résout cette équation non linéaire par la méthode de Newton. On fait d'abord le calcul sur le **champ continu**
-$\vect u(\vect X)$, et on ne passe aux éléments finis qu'à la fin. On détaille ici le terme image, le plus délicat,
-et on suit en parallèle le même calcul sur un problème à **une seule inconnue**.
+On cherche les déplacements nodaux $\vect U$ qui minimisent $\Pi$. Comme pour une fonction d'une variable, on écrit que la dérivée
+s'annule, puis on résout cette équation non linéaire par la méthode de Newton. Les idées sont résumées ci-dessous ; les calculs
+sont dans les boîtes repliées, et un exemple à une seule inconnue les illustre à la fin.
 
-::: {.callout-tip collapse="false"}
-## Le fil rouge 1D : résidu et tangente
+**Le résidu** est la dérivée de l'énergie par rapport aux inconnues, $\vect R(\vect U) = \partial\Pi/\partial\vect U$ : il est nul à la solution.
+Pour le terme image, avec l'écart de niveau de gris $r = I_0 - I_t(\vect\varphi)$, il vaut au nœud $a$
+$$\vect R_a = -\int_\Omega r\;N_a\,\vect\nabla I_t(\vect\varphi)\;\mathrm d\vect X .$$
+L'écart $r$, multiplié par le **gradient de l'image courante**, indique dans quel sens pousser chaque nœud pour faire baisser l'énergie.
+
+::: {.callout-note collapse="true"}
+## Calcul du résidu : de l'énergie continue aux nœuds
+
+On fait le calcul sur le **champ continu** $\vect u(\vect X)$ et on ne passe aux éléments finis qu'à la fin.
+Les lignes *En 1D* renvoient à l'exemple à une inconnue donné plus bas.
+
+**Étape 1 : faire varier le déplacement.** On perturbe le champ courant d'une petite variation $\delta\vect u(\vect X)$, quelconque.
+La transformation devient $\vect\varphi + \delta\vect u$ : chaque point se décale de $\delta\vect u$.
+
+*En 1D :* la translation passe de $u$ à $u + \delta u$.
+
+**Étape 2 : comment varie l'image.** Un développement de Taylor de l'image courante autour de la position $\vect\varphi$ donne
+$$I_t(\vect\varphi + \delta\vect u) \approx I_t(\vect\varphi) + \vect\nabla I_t(\vect\varphi)\cdot\delta\vect u .$$
+C'est ici qu'apparaît le **gradient de l'image courante**, évalué à la position déformée : il dit de combien le niveau de gris
+lu change quand on décale le point.
+
+*En 1D :* $I_t(X + u + \delta u) \approx I_t(X + u) + I_t'(X + u)\,\delta u$ ; le gradient se réduit à la dérivée $I_t'$.
+
+**Étape 3 : le résidu.** On note $r = I_0 - I_t(\vect\varphi)$ l'écart de niveau de gris. La variation de l'énergie image au premier ordre vaut
+$$\delta\Pi_{\text{img}} = \Pi_{\text{img}}[\vect u + \delta\vect u] - \Pi_{\text{img}}[\vect u] \approx -\int_\Omega r\;\vect\nabla I_t(\vect\varphi)\cdot\delta\vect u \;\mathrm d\vect X .$$
+Au minimum, cette variation est nulle **pour tout** $\delta\vect u$ : c'est l'équation à résoudre. L'écart $r$, multiplié par la pente
+de l'image, indique dans quel sens il faut déplacer chaque point.
+
+*En 1D :* $\delta\Pi = R(u)\,\delta u$ avec $R(u) = -\int r\,I_t'\,\mathrm dX$. La variation de l'énergie est **linéaire** en $\delta u$,
+et son coefficient est le résidu. En DIC, $\delta\Pi_{\text{img}}$ est de même linéaire en $\delta\vect u$ : c'est le résidu,
+écrit sous une forme qui ne dépend pas encore de la discrétisation.
+
+**Étape 4 : passage aux éléments finis.** On remplace le champ continu par son interpolation à partir des valeurs aux nœuds (voir ci-dessus),
+et de même pour les variations : $\delta\vect u = \sum_a N_a\,\delta\vect U_a$ et $\Delta\vect u = \sum_b N_b\,\Delta\vect U_b$.
+
+*Le résidu.* En reportant $\delta\vect u$ dans l'étape 3, la variation de l'énergie devient une somme sur les nœuds :
+$$\delta\Pi_{\text{img}} = \sum_a \delta\vect U_a\cdot\vect R_a,
+\qquad
+\vect R_a = -\int_\Omega r\;N_a\,\vect\nabla I_t\;\mathrm d\vect X .$$
+Comme en 1D, où $\delta\Pi = R\,\delta u$, le résidu $\vect R_a$ est le coefficient de la variation $\delta\vect U_a$ du nœud $a$.
+C'est un vecteur à deux composantes ($x$, $y$) : il indique dans quelle direction pousser le nœud pour faire baisser l'énergie.
+:::
+
+**La tangente** est la dérivée du résidu, $\tens K = \partial\vect R/\partial\vect U$. Pour le terme image, en négligeant les dérivées secondes
+de l'image (approximation de **Gauss-Newton**), elle est formée d'un bloc $2\times2$ par couple de nœuds :
+$$\tens K_{ab} = \int_\Omega N_a N_b\;\vect\nabla I_t \otimes \vect\nabla I_t\;\mathrm d\vect X .$$
+Un pixel ne « voit » que la composante du déplacement le long du gradient de l'image. La régularisation ajoute $\alpha$ fois la matrice
+de rigidité classique des éléments finis.
+
+::: {.callout-note collapse="true"}
+## Calcul de la tangente : linéarisation et produit tensoriel
+
+**Linéariser le résidu.** On calcule maintenant de combien varie le résidu quand le déplacement passe de $\vect u$ à $\vect u + \Delta\vect u$.
+Pour cela, on développe les deux facteurs qui dépendent de $\vect u$ :
+$$r[\vect u + \Delta\vect u] \approx r - \vect\nabla I_t\cdot\Delta\vect u,
+\qquad
+\vect\nabla I_t(\vect\varphi + \Delta\vect u) \approx \vect\nabla I_t + \tens{\nabla\nabla} I_t\cdot\Delta\vect u .$$
+En reportant dans l'expression de l'étape 3 et en ne gardant que les termes du premier ordre en $\Delta\vect u$ :
+$$\begin{aligned}
+\delta\Pi_{\text{img}}[\vect u + \Delta\vect u] - \delta\Pi_{\text{img}}[\vect u]
+&\approx \int_\Omega \big(\vect\nabla I_t\cdot\delta\vect u\big)\big(\vect\nabla I_t\cdot\Delta\vect u\big)\,\mathrm d\vect X \\[1ex]
+&\quad - \underbrace{\int_\Omega r\;\delta\vect u\cdot\tens{\nabla\nabla} I_t\cdot\Delta\vect u\,\mathrm d\vect X}_{\text{négligé}} .
+\end{aligned}$$
+Newton choisit la correction $\Delta\vect u$ qui annule le résidu linéarisé, pour tout $\delta\vect u$ :
+$$\delta\Pi_{\text{img}}[\vect u] + \Big(\delta\Pi_{\text{img}}[\vect u + \Delta\vect u] - \delta\Pi_{\text{img}}[\vect u]\Big) = 0 ,$$
+puis on met à jour $\vect u \leftarrow \vect u + \Delta\vect u$.
+
+*En 1D :* $R(u + \Delta u) - R(u) \approx K\,\Delta u$, avec $K = \int (I_t')^2\,\mathrm dX - \int r\,I_t''\,\mathrm dX$.
+Newton écrit $R + K\,\Delta u = 0$ : c'est la droite tangente de la figure de droite.
+
+**Passage aux éléments finis et produit tensoriel.** Le produit de deux produits scalaires peut s'écrire avec une matrice. Le produit tensoriel
+$\vect a \otimes \vect b$ de deux vecteurs est la matrice définie par son action sur un vecteur, $(\vect a \otimes \vect b)\cdot\vect c = \vect a\,(\vect b\cdot\vect c)$ ;
+en composantes, $(\vect a \otimes \vect b)_{ij} = a_i\,b_j$. On a donc
+$$\big(\vect\nabla I_t\cdot\delta\vect u\big)\big(\vect\nabla I_t\cdot\Delta\vect u\big) = \delta\vect u\cdot\big(\vect\nabla I_t\otimes\vect\nabla I_t\big)\cdot\Delta\vect u,$$
+avec
+$$\vect\nabla I_t\otimes\vect\nabla I_t = \begin{pmatrix} I_{t,x}^2 & I_{t,x}\,I_{t,y} \\ I_{t,x}\,I_{t,y} & I_{t,y}^2 \end{pmatrix}.$$
+Cette matrice a un sens géométrique simple. Appliquée à un déplacement parallèle au gradient, elle le multiplie par $\|\vect\nabla I_t\|^2$ ;
+appliquée à un déplacement perpendiculaire au gradient, elle donne zéro. Un pixel ne « voit » donc que la composante du déplacement
+le long du gradient de l'image : glisser le long d'une ligne de niveau ne change pas le niveau de gris lu.
+En reportant $\delta\vect u$ et $\Delta\vect u$, on obtient un bloc $2\times2$ par couple de nœuds $(a, b)$ :
+$$\tens K_{ab} = \int_\Omega N_a N_b\;\vect\nabla I_t \otimes \vect\nabla I_t\;\mathrm d\vect X .$$
+
+Quelques remarques :
+
+* Le terme négligé fait intervenir les dérivées secondes de l'image, très bruitées, multipliées par l'écart $r$ qui tend vers zéro
+  à la convergence. L'approximation de Gauss-Newton donne une tangente toujours symétrique positive.
+* La régularisation apporte un terme de même nature, qui ne dépend pas de $\vect u$ puisque l'énergie élastique est quadratique :
+  $$\alpha\int_\Omega \tens\varepsilon(\delta\vect u) : \tensq C : \tens\varepsilon(\Delta\vect u)\;\mathrm d\vect X .$$
+  Après discrétisation, c'est la matrice de rigidité classique des éléments finis.
+:::
+
+**Le gradient de l'image est partout.** Sans lui, ni résidu ni tangente : une zone uniforme ($\vect\nabla I_t = \vect 0$) ne donne aucune
+information, et c'est la régularisation qui y fixe le déplacement. Il est calculé une fois par transformée de Fourier (dérivation spectrale),
+puis interpolé aux positions déformées.
+
+**L'algorithme.** Pour chaque image de la séquence :
+
+1. on part de la solution de l'image précédente ($\vect U = \vect 0$ pour la première) ;
+2. on évalue $I_t$ et $\vect\nabla I_t$ aux positions déformées $\vect\varphi(\vect X)$ de tous les pixels, puis l'écart $r$ ;
+3. on assemble le résidu $\vect R$ et la tangente $\tens K$ (image et régularisation) ;
+4. on résout le système linéaire de Newton $\tens K\,\Delta\vect U = -\vect R$ ;
+5. **recherche linéaire** : loin de la solution, $\Pi$ n'est pas quadratique et le pas complet peut faire augmenter l'énergie ;
+   on divise donc le pas par deux tant que l'énergie ne baisse pas assez ;
+6. on met à jour $\vect U$ et on reprend en 2, jusqu'à ce que la correction devienne négligeable devant $\vect U$.
+
+Dans le notebook, vous n'écrivez que les **énergies** : SymPy en déduit automatiquement $\vect R$ et $\tens K$ par ces mêmes dérivations.
+
+::: {.callout-tip collapse="true"}
+## Le fil rouge 1D : résidu, tangente et Newton sur une seule inconnue
 
 On prend une énergie de moindres carrés à **une seule inconnue** $u$ (un nombre), de solution $u^* = 1{,}5$, construite
 comme l'énergie image : la moitié du carré d'un écart $r(u)$, qui joue le rôle de l'écart de niveau de gris et s'annule à la solution :
@@ -152,72 +282,18 @@ $3 \to 2{,}0 \to 1{,}04 \to 0{,}26 \to 0{,}006 \to 10^{-7}$ : quelques pas lents
 {{< include Resources/newton_1d.html >}}
 ```
 
+```{=html}
+<script>
+// la figure est dans une boîte repliée : on la redimensionne à l'ouverture
+document.addEventListener("shown.bs.collapse", () => {
+  const g = document.getElementById("newton-1d");
+  if (g && window.Plotly) Plotly.Plots.resize(g);
+});
+</script>
+```
+
 En DIC, l'inconnue n'est plus un nombre mais un champ : le résidu devient un **vecteur** (deux composantes par nœud)
-et la tangente une **matrice**. Les étapes ci-dessous rappellent à chaque fois la version 1D.
-:::
-
-**Étape 1 : faire varier le déplacement.** On perturbe le champ courant d'une petite variation $\delta\vect u(\vect X)$, quelconque.
-La transformation devient $\vect\varphi + \delta\vect u$ : chaque point se décale de $\delta\vect u$.
-
-*En 1D :* la translation passe de $u$ à $u + \delta u$.
-
-**Étape 2 : comment varie l'image.** Un développement de Taylor de l'image courante autour de la position $\vect\varphi$ donne
-$$I_t(\vect\varphi + \delta\vect u) \approx I_t(\vect\varphi) + \vect\nabla I_t(\vect\varphi)\cdot\delta\vect u .$$
-C'est ici qu'apparaît le **gradient de l'image courante**, évalué à la position déformée : il dit de combien le niveau de gris
-lu change quand on décale le point.
-
-*En 1D :* $I_t(X + u + \delta u) \approx I_t(X + u) + I_t'(X + u)\,\delta u$ ; le gradient se réduit à la dérivée $I_t'$.
-
-**Étape 3 : le résidu.** On note $r = I_0 - I_t(\vect\varphi)$ l'écart de niveau de gris. La variation de l'énergie image au premier ordre vaut
-$$\delta\Pi_{\text{img}} = \Pi_{\text{img}}[\vect u + \delta\vect u] - \Pi_{\text{img}}[\vect u] \approx -\int_\Omega r\;\vect\nabla I_t(\vect\varphi)\cdot\delta\vect u \;\mathrm d\vect X .$$
-Au minimum, cette variation est nulle **pour tout** $\delta\vect u$ : c'est l'équation à résoudre. L'écart $r$, multiplié par la pente
-de l'image, indique dans quel sens il faut déplacer chaque point.
-
-*En 1D :* $\delta\Pi = R(u)\,\delta u$ avec $R(u) = -\int r\,I_t'\,\mathrm dX$. La variation de l'énergie est **linéaire** en $\delta u$,
-et son coefficient est le résidu. En DIC, $\delta\Pi_{\text{img}}$ est de même linéaire en $\delta\vect u$ : c'est le résidu,
-écrit sous une forme qui ne dépend pas encore de la discrétisation.
-
-**Étape 4 : la tangente.** On calcule maintenant de combien varie le résidu quand le déplacement passe de $\vect u$ à $\vect u + \Delta\vect u$.
-Pour cela, on développe les deux facteurs qui dépendent de $\vect u$ :
-$$r[\vect u + \Delta\vect u] \approx r - \vect\nabla I_t\cdot\Delta\vect u,
-\qquad
-\vect\nabla I_t(\vect\varphi + \Delta\vect u) \approx \vect\nabla I_t + \tens{\nabla\nabla} I_t\cdot\Delta\vect u .$$
-En reportant dans l'expression de l'étape 3 et en ne gardant que les termes du premier ordre en $\Delta\vect u$ :
-$$\begin{aligned}
-\delta\Pi_{\text{img}}[\vect u + \Delta\vect u] - \delta\Pi_{\text{img}}[\vect u]
-&\approx \int_\Omega \big(\vect\nabla I_t\cdot\delta\vect u\big)\big(\vect\nabla I_t\cdot\Delta\vect u\big)\,\mathrm d\vect X \\[1ex]
-&\quad - \underbrace{\int_\Omega r\;\delta\vect u\cdot\tens{\nabla\nabla} I_t\cdot\Delta\vect u\,\mathrm d\vect X}_{\text{négligé}} .
-\end{aligned}$$
-Newton choisit la correction $\Delta\vect u$ qui annule le résidu linéarisé, pour tout $\delta\vect u$ :
-$$\delta\Pi_{\text{img}}[\vect u] + \Big(\delta\Pi_{\text{img}}[\vect u + \Delta\vect u] - \delta\Pi_{\text{img}}[\vect u]\Big) = 0 ,$$
-puis on met à jour $\vect u \leftarrow \vect u + \Delta\vect u$.
-
-*En 1D :* $R(u + \Delta u) - R(u) \approx K\,\Delta u$, avec $K = \int (I_t')^2\,\mathrm dX - \int r\,I_t''\,\mathrm dX$.
-Newton écrit $R + K\,\Delta u = 0$ : c'est la droite tangente de la figure de droite.
-
-**Étape 5 : passage aux éléments finis.** On remplace le champ continu par son interpolation à partir des valeurs aux nœuds (voir ci-dessus),
-et de même pour les variations : $\delta\vect u = \sum_a N_a\,\delta\vect U_a$ et $\Delta\vect u = \sum_b N_b\,\Delta\vect U_b$.
-
-*Le résidu.* En reportant $\delta\vect u$ dans l'étape 3, la variation de l'énergie devient une somme sur les nœuds :
-$$\delta\Pi_{\text{img}} = \sum_a \delta\vect U_a\cdot\vect R_a,
-\qquad
-\vect R_a = -\int_\Omega r\;N_a\,\vect\nabla I_t\;\mathrm d\vect X .$$
-Comme en 1D, où $\delta\Pi = R\,\delta u$, le résidu $\vect R_a$ est le coefficient de la variation $\delta\vect U_a$ du nœud $a$.
-C'est un vecteur à deux composantes ($x$, $y$) : il indique dans quelle direction pousser le nœud pour faire baisser l'énergie.
-
-*La tangente et le produit tensoriel.* Le produit de deux produits scalaires peut s'écrire avec une matrice. Le produit tensoriel
-$\vect a \otimes \vect b$ de deux vecteurs est la matrice définie par son action sur un vecteur, $(\vect a \otimes \vect b)\cdot\vect c = \vect a\,(\vect b\cdot\vect c)$ ;
-en composantes, $(\vect a \otimes \vect b)_{ij} = a_i\,b_j$. On a donc
-$$\big(\vect\nabla I_t\cdot\delta\vect u\big)\big(\vect\nabla I_t\cdot\Delta\vect u\big) = \delta\vect u\cdot\big(\vect\nabla I_t\otimes\vect\nabla I_t\big)\cdot\Delta\vect u,$$
-avec
-$$\vect\nabla I_t\otimes\vect\nabla I_t = \begin{pmatrix} I_{t,x}^2 & I_{t,x}\,I_{t,y} \\ I_{t,x}\,I_{t,y} & I_{t,y}^2 \end{pmatrix}.$$
-Cette matrice a un sens géométrique simple. Appliquée à un déplacement parallèle au gradient, elle le multiplie par $\|\vect\nabla I_t\|^2$ ;
-appliquée à un déplacement perpendiculaire au gradient, elle donne zéro. Un pixel ne « voit » donc que la composante du déplacement
-le long du gradient de l'image : glisser le long d'une ligne de niveau ne change pas le niveau de gris lu.
-En reportant $\delta\vect u$ et $\Delta\vect u$, on obtient un bloc $2\times2$ par couple de nœuds $(a, b)$ :
-$$\tens K_{ab} = \int_\Omega N_a N_b\;\vect\nabla I_t \otimes \vect\nabla I_t\;\mathrm d\vect X .$$
-En rassemblant tous les nœuds, on obtient le système linéaire de Newton
-$$\tens K\,\Delta\vect U = -\vect R .$$
+et la tangente une **matrice**.
 
 | | Exemple 1D | DIC éléments finis |
 |:--|:--|:--|
@@ -225,21 +301,7 @@ $$\tens K\,\Delta\vect U = -\vect R .$$
 | Résidu | $R = \Pi'(u)$, un nombre | $\vect R$, un vecteur (un $\vect R_a$ par nœud) |
 | Tangente | $K = \Pi''(u)$, un nombre | $\tens K$, une matrice (un bloc $\tens K_{ab}$ par couple de nœuds) |
 | Itération de Newton | $\Delta u = -R/K$ | $\tens K\,\Delta\vect U = -\vect R$ |
-
-Quelques remarques :
-
-* Le terme négligé fait intervenir les dérivées secondes de l'image, très bruitées, multipliées par l'écart $r$ qui tend vers zéro
-  à la convergence. C'est l'**approximation de Gauss-Newton**, qui donne une tangente toujours symétrique positive.
-* Sans gradient d'image, ni résidu ni tangente : une zone uniforme ($\vect\nabla I_t = \vect 0$) ne donne aucune information.
-  C'est la régularisation qui y fixe le déplacement.
-* Le gradient $\vect\nabla I_t$ est calculé par transformée de Fourier (dérivation spectrale), puis interpolé aux positions déformées.
-* La régularisation apporte un terme de même nature, qui ne dépend pas de $\vect u$ puisque l'énergie élastique est quadratique :
-  $$\alpha\int_\Omega \tens\varepsilon(\delta\vect u) : \tensq C : \tens\varepsilon(\Delta\vect u)\;\mathrm d\vect X .$$
-  Après discrétisation, c'est la matrice de rigidité classique des éléments finis.
-* Dans le notebook, vous n'écrivez que les **énergies** : SymPy en déduit automatiquement $\vect R$ et $\tens K$ par ces mêmes dérivations.
-
-**Recherche linéaire.** Loin de la solution, $\Pi$ n'est pas quadratique et le pas de Newton complet peut faire augmenter l'énergie :
-on divise le pas par deux tant que l'énergie ne baisse pas assez.
+:::
 
 ### Sensibilités et incertitudes
 
