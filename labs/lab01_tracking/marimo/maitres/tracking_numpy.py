@@ -518,14 +518,14 @@ def _(fe_poutre, go, mo, np, passages_a_zero, t_poutre, y_poutre):
     fig_z = go.Figure()
     fig_z.add_trace(go.Scatter(x=t_poutre, y=y_poutre, mode="lines+markers", marker=dict(size=3), name="y(t)", line=dict(color="rgb(58,70,245)")))
     fig_z.add_trace(go.Scatter(x=_z, y=np.zeros_like(_z), mode="markers", name="passages à zéro", marker=dict(color="rgb(245,70,58)", size=8, symbol="x")))
-    fig_z.update_layout(xaxis_title="Temps (s)", yaxis_title="Déplacement (pixels)", plot_bgcolor="rgba(0,0,0,0)", width=850, height=300, legend=dict(x=0, y=1))
+    fig_z.update_layout(xaxis_title="Temps (s)", yaxis_title="Déplacement (pixels)", plot_bgcolor="rgba(0,0,0,0)", width=850, height=300, legend=dict(orientation="h", x=0, y=1.15))
     fig_sp = go.Figure()
     # y est centré : la composante continue (f = 0) est quasi nulle et écraserait l'échelle log, on l'omet
     _max = _spectre[1:].max()
     fig_sp.add_trace(go.Scatter(x=_f[1:], y=_spectre[1:], mode="lines", line=dict(color="rgb(23,15,48)")))
     fig_sp.update_layout(
         title="Spectre de y(t) (fourni)", xaxis_title="Fréquence (Hz)", yaxis_title="Amplitude", yaxis_type="log",
-        yaxis_range=[np.log10(_max) - 4, np.log10(_max) + 0.3],
+        yaxis_range=[np.log10(_max) - 2.3, np.log10(_max) + 0.2],  # 2,3 décades : les pics, pas le bruit de fond
         plot_bgcolor="rgba(0,0,0,0)", width=850, height=300,
     )
     mo.md(f"""
