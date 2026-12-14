@@ -329,6 +329,10 @@ body.dark .markdown h1, body.dark .markdown h2, body.dark .markdown h3, body.dar
 body.dark .markdown .admonition .admonition-title { color: var(--ensta-bleu-clair); }
 body.dark .markdown a { color: var(--ensta-bleu-clair); }
 body.dark .markdown .admonition { background: rgba(58, 70, 245, 0.12); }
+
+/* Sorties de cellule en entier : marimo limite chaque sortie à 610 px de haut et fait défiler l'intérieur de la cellule,
+   ce qui coupe les grandes figures. La console (print) garde sa limite. */
+.marimo-cell .output-area { max-height: none !important; overflow: visible !important; }
 </style>
 <meta name="robots" content="noindex, nofollow">
 </head>
