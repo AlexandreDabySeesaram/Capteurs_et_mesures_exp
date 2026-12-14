@@ -872,7 +872,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(REGULARISATIONS, mo):
     choix_reg = mo.ui.dropdown(options=list(REGULARISATIONS), value=list(REGULARISATIONS)[0], label="Régularisation")
-    alpha = mo.ui.slider(steps=[0.0, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0], value=0.1, label="Poids α (px²)", show_value=True)
+    alpha = mo.ui.slider(steps=[0.0, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0], value=0.0, label="Poids α (px²)", show_value=True)
     nu_reg = mo.ui.slider(0.0, 0.49, value=0.3, step=0.01, label="ν de la régularisation", show_value=True)
     poids_eq = mo.ui.slider(steps=[0.0, 1e2, 1e3, 1e4, 1e5], value=1e4, label="Poids de l'écart à l'équilibre α_eq", show_value=True)
     taille_elem = mo.ui.dropdown(options={str(_h): _h for _h in (6, 8, 10, 12, 15, 20, 24, 30)}, value="15", label="Taille des éléments h (px)")
@@ -940,8 +940,9 @@ def _(mo):
 
     Le dernier terme, l'**écart à l'équilibre**, est une seconde régularisation. Contrairement à l'énergie élastique
     $\Pi_{\text{reg}}$, il ne pénalise pas une déformation uniforme : il filtre le bruit des cartes de déformation
-    sans biaiser la déformation moyenne, donc $E$. Son poids $\alpha_{\text{eq}}$ se règle avec les autres paramètres
-    (mettez-le à 0 pour revenir à la seule énergie élastique).
+    sans biaiser la déformation moyenne, donc $E$. Son poids $\alpha_{\text{eq}}$ se règle avec les autres paramètres.
+    Par défaut, $\alpha = 0$ : l'écart à l'équilibre suffit seul. Pour comparer avec la seule énergie élastique (votre TODO 2),
+    mettez $\alpha_{\text{eq}} = 0$ et augmentez $\alpha$.
 
     /// details | L'énergie d'écart à l'équilibre $\Pi_{\text{eq}}$
     **Idée.** Le champ mesuré est celui d'un solide **en équilibre**. On ne connaît pas les efforts, mais on sait qu'en
@@ -995,10 +996,11 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
             return np.stack([_empiler(_v, forme) for _v in valeurs], axis=-1)
         return np.broadcast_to(np.asarray(valeurs, dtype=float), forme)
 
-    def ecart_equilibre(noeuds, elems, lam, mu, interieur=None, surface=True):
+    def ecart_equilibre(noeuds, elems, lam, mu, interieur=None, surface=1.0, avec_rigidite=False):
         """Matrice K_eq (creuse, ndof x ndof) de l'énergie d'écart à l'équilibre : Pi_eq = 1/2 U^T K_eq U.
         interieur : nœuds où l'on impose f = K_el U = 0 (par défaut, ceux qui ne sont pas sur le bord du maillage).
-        surface : ajoute le terme de bord, qui pénalise la variation de la traction le long du bord (coins exclus)."""
+        surface : poids du terme de bord, qui pénalise la variation de la traction le long du bord (coins exclus) ; 0 : sans.
+        avec_rigidite : renvoie aussi la rigidité K_el non normalisée (module d'Young 1), qui donne les forces nodales."""
         _ndof = 2 * len(noeuds)
         _dofs = np.stack([2 * elems, 2 * elems + 1], axis=-1).reshape(-1, 8)
         _xa, _ea = np.array([-1, 1, 1, -1]), np.array([-1, -1, 1, 1])
@@ -1028,6 +1030,7 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
         _Kel = sparse.csr_matrix((_Ke.ravel(), (_I, _J)), shape=(_ndof, _ndof))
         _diag = _Kel.diagonal()
         _s = np.mean(_diag[_diag > 0])  # adimensionnée : le poids ne dépend pas de la taille des éléments
+        _Kel_brute = _Kel
         _Kel = _Kel / _s
         # arêtes du bord : celles qui n'appartiennent qu'à un seul élément
         _loc = np.array([[0, 1], [1, 2], [2, 3], [3, 0]])
@@ -1068,8 +1071,8 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
                         _val += list(_sgn * _T[(_el, _k)][0][_c] / _s)
                 _r += 2
             _G = sparse.csr_matrix((_val, (_lig, _col)), shape=(max(_r, 1), _ndof))
-            K_eq = K_eq + _G.T @ _G
-        return K_eq.tocsr()
+            K_eq = K_eq + float(surface) * (_G.T @ _G)
+        return (K_eq.tocsr(), _Kel_brute.tocsr()) if avec_rigidite else K_eq.tocsr()
 
     class ProblemeDIC:
         def __init__(self, I0, It, roi, h, sigma, alpha, lam, mu, noyaux, masque=None, alpha_eq=0.0):
@@ -1208,7 +1211,7 @@ def _(
         )
 
     def _test_derivee():
-        _p = creer_probleme(0)
+        _p = creer_probleme(0, alpha_r=1.0)  # alpha > 0 : le test porte aussi sur votre énergie élastique (TODO 2)
         _rng = np.random.default_rng(3)
         _u = 0.5 * _rng.standard_normal(_p.ndof)
         _d = _rng.standard_normal(_p.ndof)
@@ -1273,7 +1276,7 @@ def _(I0_ref, creer_probleme, mo, np, plt, taille_elem):
 
 @app.cell(hide_code=True)
 def _(creer_probleme, mo, np, plt):
-    _p = creer_probleme(0)
+    _p = creer_probleme(0, alpha_e=0.0)  # sans écart à l'équilibre, qui couple aussi les nœuds voisins de voisins
     _, _K = _p.residu_tangente(np.zeros(_p.ndof))
     _ie = (_p.ney // 2) * _p.nex + _p.nex // 2
     _d = _p.dofs[_ie]
@@ -2048,8 +2051,8 @@ def _(mo):
            multiplier les paliers et aller loin en déformation réduit l'incertitude, tant que le comportement reste linéaire.
         3. L'énergie élastique pénalise **toute** déformation, même homogène. Sans effort sur le bord de la zone d'intérêt,
            la régularisation « tire » les bords vers l'intérieur : la déformation mesurée est sous-estimée, donc $E$ surestimé.
-           Le biais croît avec $\alpha$. On choisit le plus petit $\alpha$ qui stabilise la mesure (ici $\alpha \lesssim 0{,}1$).
-           Les régularisations par **écart à l'équilibre** (*equilibrium gap*) évitent ce biais.
+           Le biais croît avec $\alpha$. On choisit le plus petit $\alpha$ qui stabilise la mesure (ici $\alpha \lesssim 0{,}1$ sans écart à l'équilibre).
+           Les régularisations par **écart à l'équilibre** (*equilibrium gap*) évitent ce biais : avec $\alpha_{\text{eq}}$ actif, $\alpha = 0$ suffit (réglage par défaut), et l'énergie élastique ne sert plus qu'à la comparaison.
         4. De petits éléments donnent une mesure plus bruitée (moins de pixels par inconnue) ; de grands éléments
            ou une forte régularisation réduisent le bruit mais peuvent introduire un biais. Sur un champ homogène, le biais lié à $h$
            est faible, et l'on peut prendre de grands éléments.
@@ -2262,7 +2265,7 @@ def _(mo):
     # >>> SOLUTION
     mo.callout(
         mo.md(r"""
-        **Éléments de réponse** (réglages par défaut : $h = 15$ px, $\alpha = 0{,}1$, $\alpha_{\text{eq}} = 10^4$, bruit 0,005).
+        **Éléments de réponse** (réglages par défaut : $h = 15$ px, $\alpha = 0$, $\alpha_{\text{eq}} = 10^4$, bruit 0,005).
 
         7. Le RMS du résidu vaut entre 0,005 et 0,0066 selon le palier, sous la ligne du bruit attendu (≈ 0,007 : le bruit du rendu,
            présent sur les deux images, plus le bruit ajouté aux images courantes). L'interpolation de $I_t$ à des positions non entières
@@ -2457,17 +2460,41 @@ def _(mo):
     avec $G = \frac{E}{2(1+\nu)}$ et $\kappa = \frac{3 - \nu}{1 + \nu}$. Loin du trou, on retrouve la traction uniforme ; près du trou,
     la concentration de contrainte (facteur 3) et la forme du champ dépendent de $\nu$.
 
-    **Identification sur le champ (recalage).** On cherche $(E, \nu)$ et un mouvement de corps rigide
-    $(t_x, t_y, \omega)$ qui rapprochent au mieux le champ de Kirsch du champ mesuré, au sens des moindres carrés sur tous les pixels :
+    **Identification par descente de gradient.** On ne recale pas une formule sur le champ mesuré : on fait porter
+    $(E, \nu)$ par la corrélation elle-même.
 
-    $$J(E, \nu, t_x, t_y, \omega) = \frac12 \sum_{p} \big\|\boldsymbol{u}^{\text{DIC}}(p) - \boldsymbol{u}^{\text{Kirsch}}(p; E, \nu) - \boldsymbol{u}^{\text{rigide}}(p; t_x, t_y, \omega)\big\|^2 .$$
+    * **ν, par le résidu image.** Pour un $\nu$ donné, on corrèle avec un écart à l'équilibre **quasi imposé**
+      ($\alpha_{\text{eq}} = 10^6$, sans énergie élastique), dont la rigidité $\mathbb K(\nu)$ porte ce $\nu$ : le champ mesuré
+      $\boldsymbol u^*(\nu)$ est alors un champ élastique de coefficient $\nu$, libre sur le bord du trou, piloté par l'image sur le bord
+      de la zone d'intérêt (un terme de bord faible, poids 0,1, y lisse seulement la traction). Avec un mauvais $\nu$, ce champ ne peut pas suivre les images près du trou : le résidu image
+      $\Pi_{\text{img}}(\boldsymbol u^*(\nu))$ augmente. C'est la condition de bord libre qui rend le champ sensible à $\nu$.
+    * **E, par l'effort.** Le champ $\boldsymbol u^*$ ne dépend pas de $E$ ; $E$ vient de l'équilibre avec le chargement connu.
+      Avec le **champ virtuel** $\boldsymbol v = (x - x_c)\,\boldsymbol e_x$ (déformation virtuelle uniforme $\varepsilon_{xx} = 1$),
+      le travail des forces nodales $\mathbb K(E, \nu)\,\{U^*\}$ vaut $E\,W_1(\nu)$ et doit égaler le travail du chargement,
+      $W_{\text{ext}} = \int_\Omega \sigma_{xx}\,\mathrm d\Omega$, connu par la contrainte lointaine $S$ (méthode des champs virtuels).
 
-    Pour $\nu$ fixé, le modèle est **linéaire** en $(1/E, t_x, t_y, \omega)$ : ces quatre paramètres s'obtiennent par moindres carrés
-    linéaires, et il ne reste qu'à minimiser la fonction d'une variable $J(\nu)$, que l'on trace.
+    On minimise, en variables adimensionnées $E = E_0\,e$ et $\nu = \nu_0 + \delta\nu\, s$ (comme en partie 12),
+
+    $$J(e, s) = \frac{n_{\text{pix}}}{2}\,\frac{\Pi_{\text{img}}\big(\boldsymbol u^*(\nu)\big) - \Pi_{\text{ref}}}{\Pi_{\text{ref}}}
+    + \frac12\left(\frac{E\,W_1(\nu)}{W_{\text{ext}}} - 1\right)^2 ,$$
+
+    avec **votre** `descente_gradient` (TODO 5). Le premier terme est un $\chi^2$ : une unité de $J$ correspond à peu près à un écart-type.
+    Le gradient demande $\mathrm d\boldsymbol u^*/\mathrm d\nu$ : comme en partie 12, on dérive la condition d'optimalité
+    $\boldsymbol R(\boldsymbol u^*(\nu), \nu) = \boldsymbol 0$ (théorème des fonctions implicites),
+
+    $$\mathbb K_{\text{tan}}\,\frac{\mathrm d\boldsymbol u^*}{\mathrm d\nu} = -\frac{\partial \boldsymbol R}{\partial \nu}
+    = -\alpha_{\text{eq}}\,\frac{\partial \mathbb K_{\text{eq}}}{\partial \nu}\,\{U^*\},
+    \qquad \frac{\mathrm d\Pi_{\text{img}}}{\mathrm d\nu} = \boldsymbol R_{\text{img}} \cdot \frac{\mathrm d\boldsymbol u^*}{\mathrm d\nu},$$
+
+    soit une seule résolution linéaire de plus par itération, avec la tangente de Newton. Quelques itérations suffisent.
+
+    **Vérification croisée.** On recale aussi, sur le champ final, la solution de Kirsch et un mouvement de corps rigide
+    au sens des moindres carrés sur tous les pixels (linéaire en $1/E$, $t_x$, $t_y$, $\omega$ pour $\nu$ fixé) :
+    les deux identifications doivent concorder.
 
     **Un maillage qui épouse le trou.** Les images sont, comme pour l'éprouvette lisse, rendues avec Blender : une plaque mouchetée
     percée d'un vrai trou, à travers lequel on voit la paillasse. La zone d'intérêt, un carré centré sur le trou, est maillée
-    « en O » : des quadrangles dont les nœuds intérieurs sont **sur le bord du trou** (à 2 px près : le bord est flou sur l'image),
+    « en O » : des quadrangles dont les nœuds intérieurs sont **sur le bord du trou** (à 0,5 px près),
     rangés en couches circulaires près du trou, qui se redressent progressivement pour rejoindre le carré. Les couches s'épaississent en s'éloignant du trou pour que les éléments restent proches de carrés : petits près du trou,
     où le champ varie vite, de l'ordre de $h/3$ sur le bord de la zone d'intérêt (6 px au moins).
     Les éléments ne sont plus des carrés de $h \times h$ pixels : chacun a sa forme, ses pixels et ses fonctions de forme
@@ -2485,8 +2512,9 @@ def _(mo):
     $\alpha_{eq}\,\tfrac12 \|\mathbb P\,\mathbb K\,\{U\}\|^2$, où $\mathbb P$ retient ces nœuds. Seuls ceux du bord de la zone
     d'intérêt en sont exclus : la matière coupée y transmet des efforts que l'on ne connaît pas.
     Un champ élastique équilibré, comme celui de Kirsch, n'est pas pénalisé, quelle que soit la concentration de déformation au bord
-    du trou ; seul le bruit, qui n'est pas équilibré, l'est. Une petite énergie élastique ($\alpha = 30$) tient en plus les nœuds du
-    bord de la zone d'intérêt, que l'écart à l'équilibre laisse libres (voir l'encadré « À propos de la régularisation » du sujet).
+    du trou ; seul le bruit, qui n'est pas équilibré, l'est. Pour la première corrélation, faite avec le $\nu$ de la régularisation,
+    une petite énergie élastique ($\alpha = 30$) tient en plus les nœuds du bord de la zone d'intérêt ; l'identification,
+    elle, n'utilise que l'écart à l'équilibre (voir l'encadré « À propos de la régularisation » du sujet).
 
     C'est l'un des atouts de la corrélation éléments finis : la cinématique mesurée peut suivre la **géométrie** de l'éprouvette,
     là où les déformations sont les plus fortes (le facteur 3 de concentration de contrainte est atteint au bord même du trou).
@@ -2644,12 +2672,15 @@ def _(
     SIGMA_FILTRE,
     bruit_trou,
     contrainte_trou,
+    descente_gradient,
+    ecart_equilibre,
     maillage_o,
     mo,
     newton,
     noyaux,
     np,
     nu_reg,
+    spsolve,
     plt,
     taille_elem,
 ):
@@ -2676,10 +2707,11 @@ def _(
     _h = taille_elem.value
     _L = 90  # demi-côté de la zone d'intérêt (px), un carré centré sur le trou
     _nu_r = nu_reg.value
-    # maillage qui épouse le trou : nœuds intérieurs sur un cercle de rayon a + 2 px (le bord du trou est flou sur l'image),
+    # maillage qui épouse le trou : nœuds intérieurs sur un cercle de rayon a + 0,5 px (au plus près du bord libre, voir l'identification),
     # éléments 3 fois plus fins que h sur le bord de la zone d'intérêt (6 px au moins), plus petits près du trou
-    _noeuds, _elems = maillage_o(_c, _a + 2, _L, max(_h / 3, 6))
-    _p = ProblemeDICMaillage(_I0, _It, _noeuds, _elems, lambda X, Y: np.hypot(X - _c[0], Y - _c[1]) > _a + 2,
+    _rt = _a + 0.5  # rayon du bord intérieur du maillage
+    _noeuds, _elems = maillage_o(_c, _rt, _L, max(_h / 3, 6))
+    _p = ProblemeDICMaillage(_I0, _It, _noeuds, _elems, lambda X, Y: np.hypot(X - _c[0], Y - _c[1]) > _rt,
                              SIGMA_FILTRE, ALPHA_TROU, _nu_r / (1 - _nu_r**2), 1 / (2 * (1 + _nu_r)), noyaux, alpha_eq=ALPHA_EQ,
                              # nœuds sans écart à l'équilibre : seulement ceux du bord de la zone d'intérêt, où la matière
                              # coupée transmet des efforts inconnus. Le bord du trou est libre : K U = 0 y est vrai aussi.
@@ -2710,9 +2742,95 @@ def _(
     _u0 = np.zeros(_p.ndof)
     _u0[0::2] = _ix - _z0.shape[1] if _ix > _z0.shape[1] // 2 else _ix
     _u0[1::2] = _iy - _z0.shape[0] if _iy > _z0.shape[0] // 2 else _iy
-    _u, _hist = newton(_p, _u0)
+    _u, _hist = newton(_p, _u0)  # première corrélation, avec le nu de la régularisation : point de départ
 
-    # recalage du champ de Kirsch : pour chaque nu, moindres carrés linéaires en (1/E, tx, ty, omega)
+    # ---------- identification de (E, nu) par descente de gradient (DIC « intégrée ») ----------
+    # 1. Pour un nu donné, on corrèle avec un écart à l'équilibre quasi imposé (alpha_eq très grand, sans énergie élastique) :
+    #    le champ mesuré est alors un champ élastique de coefficient nu, piloté par l'image sur le bord carré.
+    #    Le résidu image Pi_img(nu) est le plus petit pour le bon nu.
+    # 2. E n'intervient pas dans ce champ : il vient de l'effort. Avec le champ virtuel v = (x - x_c) e_x (déformation
+    #    uniforme eps_xx = 1), le travail des forces nodales K_el(E) U vaut E * W1(nu) ; il doit égaler le travail extérieur
+    #    W_ext du chargement exercé sur le domaine (contrainte lointaine S connue).
+    _xn, _yn = _noeuds[:, 0], _noeuds[:, 1]
+    # nœuds sans effort extérieur : tous sauf ceux du bord carré. Le bord du trou est libre ; c'est cette condition
+    # (traction nulle) qui rend le champ sensible à nu : avec des déplacements imposés partout au bord, nu ne compterait presque pas
+    _int = np.maximum(np.abs(_xn - _c[0]), np.abs(_yn - _c[1])) <= _L - 0.5
+    _vx = np.zeros(_p.ndof)
+    _vx[0::2] = _xn - _c[0]
+
+    def _sxx_kirsch(X, Y):
+        """Contrainte sigma_xx de Kirsch (plaque infinie, contrainte lointaine S selon x)."""
+        _r, _t = np.hypot(X - _c[0], Y - _c[1]), np.arctan2(Y - _c[1], X - _c[0])
+        _q = (_a / _r) ** 2
+        _srr = _S / 2 * (1 - _q) + _S / 2 * (1 - 4 * _q + 3 * _q**2) * np.cos(2 * _t)
+        _stt = _S / 2 * (1 + _q) - _S / 2 * (1 + 3 * _q**2) * np.cos(2 * _t)
+        _srt = -_S / 2 * (1 + 2 * _q - 3 * _q**2) * np.sin(2 * _t)
+        return _srr * np.cos(_t) ** 2 + _stt * np.sin(_t) ** 2 - 2 * _srt * np.sin(_t) * np.cos(_t)
+
+    # W_ext = intégrale de sigma_xx sur le domaine maillé (travail du chargement dans le champ virtuel), en GPa.px²
+    _g = np.linspace(-_L, _L, 901)
+    _GX, _GY = np.meshgrid(_g + _c[0], _g + _c[1])
+    _Wext = float(np.sum(np.where(np.hypot(_GX - _c[0], _GY - _c[1]) > _rt, _sxx_kirsch(_GX, _GY), 0.0)) * (_g[1] - _g[0]) ** 2)
+
+    _ALPHA_IDENT = 1e6
+    _p.alpha, _p.alpha_eq = 0.0, _ALPHA_IDENT
+    _npix = int(np.sum(_p.poids > 0))
+    _cache, _dernier = {}, [_u]
+
+    # terme de bord faible (poids 0,1) : il lisse le bord carré sans gêner la traction de Kirsch, qui y varie lentement
+    def _matrices(nu):
+        return ecart_equilibre(_noeuds, _elems, nu / (1 - nu**2), 1 / (2 * (1 + nu)), interieur=_int, surface=0.1, avec_rigidite=True)
+
+    def _correler(nu):
+        """Corrélation à nu fixé (mise en cache) : champ u, Pi_img, K_eq et K_el (E = 1)."""
+        if nu not in _cache:
+            _Keq, _Kel = _matrices(nu)
+            _p.K_eq = _Keq
+            _uu, _ = newton(_p, _dernier[0], tol=1e-7)  # convergence serrée : J doit être lisse en nu pour la descente
+            _dernier[0] = _uu
+            _cache[nu] = (_uu, _p.energie(_uu)[1], _Keq, _Kel)
+        return _cache[nu]
+
+    # paramètres adimensionnés, du même ordre de grandeur (comme pour la partie 12) : E = E_0 e, nu = nu_0 + d_nu s
+    _E0, _nu0, _dnu = 200.0, 0.2, 0.02
+    _Pref = _correler(_nu0)[1]
+    _chemin = []
+
+    def _J(theta):
+        _E, _nu = _E0 * theta[0], _nu0 + _dnu * theta[1]
+        _uu, _Pimg, _, _Kel = _correler(_nu)
+        _rF = _E * (_vx @ (_Kel @ _uu)) / _Wext - 1
+        # terme image normalisé comme un chi² (Pi_img / Pi_ref ~ 1 par pixel) : une unité de J ~ un écart-type
+        return 0.5 * _npix * (_Pimg - _Pref) / _Pref + 0.5 * _rF**2
+
+    def _gradJ(theta):
+        _E, _nu = _E0 * theta[0], _nu0 + _dnu * theta[1]
+        _chemin.append((_E, _nu))
+        _uu, _Pimg, _Keq, _Kel = _correler(_nu)
+        # dérivées des matrices par rapport à nu (différences finies sur l'assemblage, qui ne coûte presque rien)
+        _d = 1e-4
+        (_Kp, _Elp), (_Km, _Elm) = _matrices(_nu + _d), _matrices(_nu - _d)
+        _dKeq, _dKel = (_Kp - _Km) / (2 * _d), (_Elp - _Elm) / (2 * _d)
+        # sensibilité du champ (théorème des fonctions implicites) : R(u(nu), nu) = 0  =>  K du/dnu = -dR/dnu
+        _p.K_eq, _p.alpha_eq = _Keq, 0.0
+        _Rimg, _ = _p.residu_tangente(_uu)  # gradient de Pi_img seul
+        _p.alpha_eq = _ALPHA_IDENT
+        _, _K = _p.residu_tangente(_uu)
+        _du = spsolve(_K.tocsc(), -_ALPHA_IDENT * (_dKeq @ _uu))
+        _W1 = _vx @ (_Kel @ _uu)
+        _rF = _E * _W1 / _Wext - 1
+        _dPimg = _Rimg @ _du
+        _dW1 = _vx @ (_dKel @ _uu) + _vx @ (_Kel @ _du)
+        return np.array([_rF * _E0 * _W1 / _Wext,
+                         _dnu * (0.5 * _npix * _dPimg / _Pref + _rF * _E / _Wext * _dW1)])
+
+    _theta, _histJ = descente_gradient(_J, _gradJ, [1.0, 0.0], tol=5e-2, itmax=30)
+    mo.stop(_theta is None, mo.callout(mo.md("Complétez d'abord la descente de gradient (TODO 5, partie 12)."), kind="warn"))
+    E_trou, nu_trou = float(_E0 * _theta[0]), float(_nu0 + _dnu * _theta[1])
+    _gfin = float(np.linalg.norm(_gradJ(_theta)))  # gradient au point final (ajoute ce point au chemin) : contrôle de convergence
+    _u = _correler(nu_trou)[0]
+
+    # vérification croisée : recalage du champ de Kirsch sur le champ mesuré (moindres carrés linéaires en 1/E, tx, ty, omega)
     _v = _p.poids > 0
     _ux, _uy = _p.deplacement_pixels(_u)
     _X, _Y = _p.X[_v].astype(float), _p.Y[_v].astype(float)
@@ -2726,11 +2844,11 @@ def _(
         return _x, 0.5 * np.sum((_A @ _x - _b) ** 2)
 
     _nus = np.linspace(0.0, 0.5, 101)
-    _J = np.array([_ajuster(_nu)[1] for _nu in _nus])
-    _i = min(max(int(np.argmin(_J)), 1), len(_nus) - 2)
-    _c2 = np.polyfit(_nus[_i - 1 : _i + 2], _J[_i - 1 : _i + 2], 2)  # raffinement parabolique
-    nu_trou = float(-_c2[1] / (2 * _c2[0]))
-    E_trou = float(1 / _ajuster(nu_trou)[0][0])
+    _Jk = np.array([_ajuster(_nu)[1] for _nu in _nus])
+    _i = min(max(int(np.argmin(_Jk)), 1), len(_nus) - 2)
+    _c2 = np.polyfit(_nus[_i - 1 : _i + 2], _Jk[_i - 1 : _i + 2], 2)  # raffinement parabolique
+    nu_kirsch = float(-_c2[1] / (2 * _c2[0]))
+    E_kirsch = float(1 / _ajuster(nu_kirsch)[0][0])
 
     # nu « apparent » à partir des déformations moyennes, comme sur l'éprouvette lisse
     _Hxx, _Hxy, _Hyx, _Hyy = _p.gradient_pixels(_u)
@@ -2783,14 +2901,18 @@ def _(
     _ax.legend(fontsize=8)
     _ax.grid(alpha=0.3)
     _ax = _axes[1, 1]
-    _ax.plot(_nus, _J / _J.min(), color="#e6007e", label=f"ν identifié = {nu_trou:.3f}")
-    _ax.axvline(_nu_vrai, color="k", ls="--", label=f"ν vrai = {_nu_vrai}")
-    _ax.set_yscale("log")
+    _ch = np.array(_chemin)
+    _ax.plot(_ch[:, 1], _ch[:, 0], "o-", color="#e6007e", ms=4, label="itérés de la descente")
+    _ax.plot(*_ch[0, ::-1], "s", color="#999999", ms=8, label="départ")
+    _ax.plot(_nu_vrai, _E_vrai, "*", color="k", ms=14, label="valeurs vraies")
+    _ax.plot(nu_kirsch, E_kirsch, "x", color="#00a3e0", ms=10, mew=2, label="recalage de Kirsch")
     _ax.set_xlabel("ν")
-    _ax.set_ylabel("$J(\\nu) / J_{\\min}$")
-    _ax.set_title("Fonction coût du recalage")
+    _ax.set_ylabel("E (GPa)")
+    _ax.set_title(f"Descente de gradient sur (E, ν) : {len(_histJ) - 1} itérations, $\\|\\nabla J\\|$ final = {_gfin:.0e}")
+    _ax.annotate(f"E = {E_trou:.1f} GPa\nν = {nu_trou:.3f}", (nu_trou, E_trou), xytext=(-70, -30), textcoords="offset points",
+                 fontsize=8, arrowprops=dict(arrowstyle="-", color="#999999"))
     _ax.legend(fontsize=8)
-    _ax.grid(alpha=0.3, which="both")
+    _ax.grid(alpha=0.3)
     _fig.subplots_adjust(left=0.04, right=0.97, bottom=0.06, top=0.95, wspace=0.3, hspace=0.25)  # marges fixes : la figure ne bouge pas avec S
 
     # contraintes : loi de Hooke (contraintes planes) avec (E, nu) identifiés, sur le maillage qui épouse le trou
@@ -2832,8 +2954,9 @@ def _(
             mo.hstack([contrainte_trou, bruit_trou], justify="start", gap=2),
             _fig,
             mo.md(
-                f"Recalage sur le champ : **E = {E_trou:.1f} GPa, ν = {nu_trou:.3f}** "
-                f"(valeurs vraies : {_E_vrai:g} GPa et {_nu_vrai}). "
+                f"Identification par descente de gradient : **E = {E_trou:.1f} GPa, ν = {nu_trou:.3f}** "
+                f"(valeurs vraies : {_E_vrai:g} GPa et {_nu_vrai} ; recalage de Kirsch sur le même champ : "
+                f"E = {E_kirsch:.1f} GPa, ν = {nu_kirsch:.3f}). "
                 f"Rapport des déformations moyennes : $-\\langle\\varepsilon_{{yy}}\\rangle / \\langle\\varepsilon_{{xx}}\\rangle = {_nu_app:.3f}$ "
                 f"(« ν apparent »)."
             ),
@@ -2857,9 +2980,9 @@ def _(mo):
     **Questions.**
 
     13. Pourquoi le « ν apparent » $-\langle\varepsilon_{yy}\rangle/\langle\varepsilon_{xx}\rangle$ n'est-il pas une mesure fiable de $\nu$
-        sur la plaque trouée, même s'il tombe parfois près de la bonne valeur ? Pourquoi le recalage du champ est-il plus sûr ?
-    14. Observez la courbe $J(\nu)$ : comment se traduit l'incertitude sur $\nu$ ? Augmentez le bruit, diminuez la contrainte, puis changez la taille des éléments $h$ (partie 6) :
-        que devient le minimum ? Comparez avec l'incertitude sur $\nu$ obtenue en partie 12 sur l'éprouvette lisse.
+        sur la plaque trouée, même s'il tombe parfois près de la bonne valeur ? Pourquoi l'identification sur le champ est-elle plus sûre ?
+    14. Observez le chemin de la descente de gradient. Augmentez le bruit, diminuez la contrainte, puis changez la taille des éléments $h$ (partie 6) :
+        que deviennent $E$ et $\nu$ identifiés ? Comment lire l'incertitude sur $\nu$ dans $J$ ? Comparez avec la partie 12 (éprouvette lisse).
     15. **Maillage.** Comparez le profil de $\varepsilon_{xx}$ le long de l'axe vertical du trou à la solution de Kirsch. Jusqu'où
         la mesure va-t-elle ? Que deviendrait-elle avec un maillage carré régulier, dont il faudrait retirer les éléments qui touchent le trou ?
         Pourquoi l'écart à l'équilibre peut-il être pris très fort sans biaiser $(E, \nu)$, alors qu'une énergie élastique aussi forte le ferait ?
@@ -2867,8 +2990,7 @@ def _(mo):
         des points ? Qu'est-ce qui, dans la formulation par éléments finis, permet de passer en chaque pixel des déplacements mesurés
         aux contraintes ?
     17. Quelles hypothèses du modèle de Kirsch pourraient être fausses sur une vraie plaque trouée (largeur finie, plasticité près du trou,
-        trou mal centré) ? Comment les prendre en compte (indice : remplacer la solution analytique par un calcul éléments finis de la
-        plaque, c'est la méthode de **recalage de modèle éléments finis**, FEMU) ?
+        trou mal centré) ? Lesquelles touchent le recalage de Kirsch, et lesquelles l'identification par descente de gradient ?
     """)
     return
 
@@ -2891,14 +3013,15 @@ def _(mo):
             (concentration de contrainte, état de contrainte biaxial). Leur rapport moyen dépend de la géométrie et de la zone d'intérêt,
             pas seulement du matériau : avec le champ exact de Kirsch, il vaut 0,31 sur la zone d'intérêt de ce notebook, 0,33 sur une
             zone deux fois plus petite et 0,30 sur une zone deux fois plus grande, pour $\nu = 0{,}3$. Sur les images, le bruit et la
-            régularisation près des bords le déplacent encore (on mesure environ 0,33) : une valeur proche de 0,3 pourrait aussi
+            régularisation près des bords le déplacent encore (on mesure 0,30 à 0,33 selon les réglages) : une valeur proche de 0,3 peut aussi
             sortir par hasard, sans que la méthode soit juste.
-            Le recalage, lui, compare le champ complet à un modèle qui contient la géométrie.
-        14. Plus la courbe est pointue autour du minimum, mieux $\nu$ est déterminé ; sa courbure donne l'incertitude
-            ($u(\nu)^2 \approx \sigma_u^2 / J''(\nu)$ pour un bruit de mesure $\sigma_u$ sur les déplacements). Le bruit relève le plancher
-            et aplatit la courbe ; une contrainte plus faible réduit le signal. Le recalage utilise des milliers de pixels et la forme
-            du champ, d'où en général une meilleure précision que le rapport de deux moyennes.
-        15. La mesure va jusqu'au bord du trou (à 2 px près, le bord étant flou sur l'image) : $\varepsilon_{xx}$ y monte vers $3S/E$
+            L'identification, elle, exploite le champ complet avec un modèle qui contient la géométrie (le bord libre du trou).
+        14. La descente converge en quelques itérations : le premier pas corrige surtout $\nu$, les suivants ajustent $E$, qui suit $\nu$
+            (à effort donné, $E$ identifié baisse quand $\nu$ augmente). Le terme image de $J$ est un $\chi^2$ : sa courbure autour du minimum
+            donne l'incertitude, $u(\nu) \approx \delta\nu / \sqrt{\partial^2 J/\partial s^2}$. Le bruit aplatit $J$ et fait bouger le minimum ;
+            une contrainte plus faible réduit le signal. Avec la condition de bord libre, $\nu$ est déterminé à quelques centièmes près,
+            bien mieux que par le rapport de deux petites déformations moyennes sur l'éprouvette lisse.
+        15. La mesure va jusqu'au bord du trou (à 0,5 px près) : $\varepsilon_{xx}$ y monte vers $3S/E$
             (taches claires au-dessus et au-dessous du trou) et suit la courbe de Kirsch. Un maillage carré régulier devrait retirer tous
             les éléments qui touchent le trou : il laisserait une couronne non mesurée d'environ un élément de large, précisément là où
             la déformation est maximale ; réduire $h$ la rétrécirait sans l'annuler, au prix de beaucoup plus de bruit partout.
@@ -2906,17 +3029,20 @@ def _(mo):
             elle écrase toutes les déformations, donc fait monter $E$ (avec $\alpha = 300$ seul, on trouve $E \approx 234$ GPa et
             $\nu \approx 0{,}33$). L'écart à l'équilibre, lui, est nul pour **tout** champ élastique équilibré sans effort intérieur,
             donc pour le champ de Kirsch quel que soit $E$ : il ne filtre que ce qui n'est pas équilibré, c'est-à-dire le bruit.
-            C'est une régularisation qui suppose seulement l'élasticité, pas la valeur des modules. Le recalage donne
-            $E \approx 210$ GPa et $\nu \approx 0{,}30$.
-        16. Oui : sur le premier anneau de pixels mesurés (r ≈ 1,14 a), la moyenne de $\sigma_{\theta\theta}/S$ à $\theta = \pm 90°$ vaut environ 2,2,
-            pour 2,27 selon Kirsch à cette distance (3 au bord exact). La dispersion vient du bruit des images, amplifié par la dérivation
+            C'est une régularisation qui suppose seulement l'élasticité, pas la valeur des modules. La descente de gradient donne
+            $E \approx 207$ GPa et $\nu \approx 0{,}30$, le recalage de Kirsch $E \approx 207$ GPa et $\nu \approx 0{,}29$.
+        16. Oui : sur le premier anneau de pixels mesurés (r ≈ 1,11 a), la moyenne de $\sigma_{\theta\theta}/S$ à $\theta = \pm 90°$ vaut environ 2,4,
+            comme selon Kirsch à cette distance (3 au bord exact). La dispersion vient du bruit des images, amplifié par la dérivation
             (une contrainte est une déformation, donc une dérivée du déplacement) et par la petite taille des éléments près du trou ;
             moyenner par secteur angulaire la réduit. Le déplacement mesuré est un champ éléments finis **continu**, défini en chaque pixel
             avec ses dérivées exactes (celles des fonctions de forme) : la loi de Hooke s'y applique directement, comme dans un calcul de structure.
         17. Largeur finie (le champ de Kirsch suppose une plaque infinie), plasticité locale (contrainte triple de $S$ au bord du trou),
-            position et rayon du trou, conditions aux limites. Un modèle éléments finis de l'éprouvette réelle, avec les déplacements
-            mesurés imposés sur le bord de la zone d'intérêt, lève la plupart de ces hypothèses : c'est le FEMU, ou encore la méthode
-            des champs virtuels et l'écart à l'équilibre (Genet).
+            position et rayon du trou, conditions aux limites. Le recalage de Kirsch les subit toutes : il compare le champ mesuré à la formule.
+            L'identification par descente de gradient n'utilise que l'élasticité (dans l'écart à l'équilibre), la géométrie réelle (le maillage
+            et son bord libre) et l'effort : la largeur finie et les conditions aux limites ne la gênent pas, à condition de connaître l'effort
+            transmis à la zone d'intérêt (ici calculé avec $S$ ; sur un vrai essai, on prendrait l'éprouvette entière et la force des mors).
+            La plasticité locale, elle, invaliderait les deux. C'est l'esprit de la DIC « intégrée », de la méthode des champs virtuels
+            et du recalage de modèle éléments finis (FEMU).
         """),
         kind="success",
     )

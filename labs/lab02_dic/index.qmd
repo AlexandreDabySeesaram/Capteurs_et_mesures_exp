@@ -124,7 +124,7 @@ Il existe des régularisations moins biaisées, qui ne pénalisent pas les champ
   d'un élément à l'autre) : une déformation homogène n'est pas pénalisée, et aucune loi de comportement n'est supposée.
   Sa longueur de lissage doit rester petite devant les détails à mesurer.
 
-**L'écart à l'équilibre en bref** (utilisé par défaut dans le notebook, en plus d'une énergie élastique très faible).
+**L'écart à l'équilibre en bref** (utilisé par défaut dans le notebook, seul : $\alpha = 0$ ; l'énergie élastique sert de comparaison).
 *Idée* : le champ mesuré est celui d'un solide en équilibre. On ne connaît pas les efforts, mais en tout nœud qui ne reçoit pas
 d'effort extérieur, la somme des forces que lui transmettent les éléments voisins doit être nulle. Avec la matrice de rigidité
 élastique $\tens K_{\text{el}}$ du maillage, le champ nodal $\vect U$ donne les forces nodales $\vect f = \tens K_{\text{el}}\,\vect U$,
@@ -388,6 +388,41 @@ Chaque terme de la somme est la contribution d'une source : le **budget d'incert
 **Les choix de l'expérimentateur.** La régularisation $\alpha$ et la taille des éléments $h$ ne sont pas des données mesurées, mais elles
 modifient le champ mesuré : trop de régularisation ou des éléments trop grands lissent la mesure, trop peu laissent passer le bruit.
 Leur effet est un **biais**, que l'on évalue en balayant leurs valeurs et non par la formule du GUM.
+
+::: {.callout-note collapse="true"}
+## La méthode adjointe : des gradients pour pas cher
+
+**Le problème.** Dans le bonus de la plaque trouée, la fonction coût dépend des paramètres $\vect\theta$ (ici $\nu$, et $E$) à travers
+le champ mesuré : $J(\vect\theta) = j\big(\vect U^*(\vect\theta), \vect\theta\big)$, où $\vect U^*$ ($n_U$ inconnues nodales, des milliers)
+est la solution de la corrélation, c'est-à-dire de $\vect R(\vect U, \vect\theta) = \vect 0$. Pour une descente de gradient, il faut
+$\mathrm dJ/\mathrm d\vect\theta$, donc savoir comment le champ réagit aux paramètres.
+
+**Méthode directe.** En dérivant $\vect R(\vect U^*(\vect\theta), \vect\theta) = \vect 0$ par rapport à $\theta_i$ (théorème des fonctions implicites,
+comme pour les sensibilités ci-dessus) :
+$$\tens K\,\frac{\mathrm d\vect U^*}{\mathrm d\theta_i} = -\frac{\partial\vect R}{\partial\theta_i},
+\qquad \tens K = \frac{\partial\vect R}{\partial\vect U}\ \text{(la tangente de Newton)},\qquad
+\frac{\mathrm dJ}{\mathrm d\theta_i} = \frac{\partial j}{\partial\theta_i} + \frac{\partial j}{\partial\vect U}\cdot\frac{\mathrm d\vect U^*}{\mathrm d\theta_i}.$$
+Il faut **une résolution linéaire par paramètre** : $n_\theta$ résolutions de taille $n_U$.
+
+**Méthode adjointe.** On regroupe autrement le même produit :
+$$\frac{\mathrm dJ}{\mathrm d\theta_i} = \frac{\partial j}{\partial\theta_i} - \underbrace{\frac{\partial j}{\partial\vect U}\,\tens K^{-1}}_{\vect\lambda^{\mathsf T}}\,\frac{\partial\vect R}{\partial\theta_i}
+\qquad\text{avec}\qquad \tens K^{\mathsf T}\,\vect\lambda = \Big(\frac{\partial j}{\partial\vect U}\Big)^{\mathsf T}.$$
+Le vecteur **adjoint** $\vect\lambda$ ne dépend pas de $i$ : **une seule résolution linéaire**, quel que soit le nombre de paramètres,
+puis un produit scalaire $\vect\lambda\cdot\partial\vect R/\partial\theta_i$ par paramètre, qui ne coûte presque rien.
+On retrouve la même chose avec un lagrangien : $\mathcal L(\vect U, \vect\lambda, \vect\theta) = j(\vect U, \vect\theta) - \vect\lambda^{\mathsf T}\vect R(\vect U, \vect\theta)$ ;
+choisir $\vect\lambda$ pour que $\partial\mathcal L/\partial\vect U = \vect 0$ donne l'équation adjointe, et alors $\mathrm dJ/\mathrm d\vect\theta = \partial\mathcal L/\partial\vect\theta$.
+
+**Pourquoi « pour pas cher ».**
+
+* La matrice $\tens K$ est celle que Newton vient d'assembler (et de factoriser) pour la corrélation ; elle est symétrique
+  (Gauss-Newton), donc $\tens K^{\mathsf T} = \tens K$. Un gradient coûte à peu près **une itération de Newton de plus**.
+* Le coût ne dépend pas de $n_\theta$. Dans le bonus, un seul paramètre entre dans la corrélation ($\nu$ ; $E$ n'intervient que dans l'effort) :
+  méthodes directe et adjointe coûtent pareil, une résolution. Mais pour identifier un **champ** de propriétés (un module par élément,
+  pour localiser un endommagement), $n_\theta$ vaut des milliers : la méthode directe demanderait des milliers de résolutions,
+  l'adjointe toujours une seule. Les différences finies, elles, demanderaient une corrélation complète par paramètre, et seraient moins précises.
+* Les mêmes idées font tourner l'entraînement des réseaux de neurones : la **rétropropagation** est la méthode adjointe
+  (différentiation automatique en mode inverse), appliquée à une suite de calculs au lieu d'un système d'équations.
+:::
 
 ## Déroulé
 
