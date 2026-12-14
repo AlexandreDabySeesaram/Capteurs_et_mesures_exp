@@ -57,7 +57,8 @@ def _(mo):
     * Les cellules marquées **TODO** sont à compléter. Cliquez sur « ::fa6-solid:lightbulb:: Indice » pour obtenir de l'aide ;
       des vérifications automatiques valident vos résultats au fur et à mesure.
     * Le code fourni (assemblage, algorithme de Newton, figures) est **replié** pour alléger la lecture : survolez une cellule
-      et cliquez sur l'icône ::fa6-solid:eye:: (ou ::fa6-solid:code::) pour l'afficher.
+      et cliquez sur l'icône ::fa6-solid:eye:: (ou ::fa6-solid:code::) pour l'afficher. Les cellules **Vos réponses** sont repliées
+      de la même façon : ouvrez-les ainsi pour y écrire.
     * Le notebook est *réactif* : quand vous modifiez une cellule et l'exécutez (`Ctrl/Cmd + Entrée`),
       toutes les cellules qui en dépendent sont ré-exécutées automatiquement.
     * Votre code est conservé dans le navigateur, mais pensez à **télécharger votre notebook**
@@ -1325,7 +1326,11 @@ def _(I0_ref, It_seq, amplification, image_affichee, mo, np, plt, resultats):
 
 @app.cell(hide_code=True)
 def _(image_affichee, mo):
-    depart_nul = mo.ui.checkbox(value=False, label="Recalculer cette image en partant de U = 0 (sans initialisation)")
+    depart_nul = mo.ui.dropdown(
+        options=["Translation d'ensemble seule", "Image précédente (comme dans la séquence)", "Déplacement nul"],
+        value="Translation d'ensemble seule",
+        label="Point de départ de Newton",
+    )
     mo.vstack(
         [
             mo.md(rf"""
@@ -1333,7 +1338,11 @@ def _(image_affichee, mo):
 
     Faites défiler les itérations de Newton : le maillage se déforme pour **se caler sur l'image courante**,
     le résidu image $|I_0 - I_t(\varphi(X))|$ s'efface et l'énergie diminue à chaque pas (recherche linéaire).
-    Cochez la case pour partir d'un déplacement nul : sur les dernières images, très déformées, que se passe-t-il ?
+
+    Par défaut, Newton repart ici de la seule **translation d'ensemble** de la solution : il doit retrouver toute la déformation,
+    et l'on voit le mouchetis apparaître dans le résidu puis s'effacer. Dans la séquence, chaque image part de la solution
+    de l'image précédente (extrapolée) : elle est déjà presque convergée, le résidu est d'emblée au niveau du bruit et une ou
+    deux itérations suffisent. Essayez aussi de partir d'un déplacement nul : sur les dernières images, que se passe-t-il ?
     """),
         ]
     )
@@ -1343,8 +1352,13 @@ def _(image_affichee, mo):
 @app.cell(hide_code=True)
 def _(depart_nul, image_affichee, mo, newton, np, resultats):
     _r = resultats[max(image_affichee.value, 1) - 1]  # la référence n'a rien à converger : image 1
-    if depart_nul.value:
+    if depart_nul.value == "Déplacement nul":
         _, historique_vu = newton(_r["probleme"], np.zeros(_r["probleme"].ndof))
+    elif depart_nul.value == "Translation d'ensemble seule":
+        _u0 = np.zeros(_r["probleme"].ndof)
+        _u0[0::2] = _r["u"][0::2][_r["probleme"].utilises[0::2]].mean()
+        _u0[1::2] = _r["u"][1::2][_r["probleme"].utilises[1::2]].mean()
+        _, historique_vu = newton(_r["probleme"], _u0)
     else:
         historique_vu = _r["historique"]
     probleme_vu = _r["probleme"]
@@ -1839,7 +1853,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     # >>> ETUDIANT
     # mo.md(r"""
@@ -2062,7 +2076,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     # >>> ETUDIANT
     # mo.md(r"""
@@ -2212,7 +2226,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     # >>> ETUDIANT
     # mo.md(r"""
@@ -2574,7 +2588,8 @@ def _(
     _eps_kirsch = (kirsch(_c[0] + _d, _c[1] - _r, _E_vrai, _nu_vrai, _S)[0] - kirsch(_c[0] - _d, _c[1] - _r, _E_vrai, _nu_vrai, _S)[0]) / (2 * _d)
     _axe = _v & (np.abs(_p.X - _c[0]) < 1.5)
 
-    _fig, _axes = plt.subplots(2, 2, figsize=(13, 10))
+    _fig, _axes = plt.subplots(2, 3, figsize=(18, 10))
+    _axes = _axes[:, [0, 2, 1]]  # colonnes 0-1 : comme avant ; colonne du milieu : déplacements
     _ax = _axes[0, 0]
     _ax.imshow(_I0, cmap="gray", vmin=0, vmax=1)
     _p.tracer_maillage(_ax, lw=0.6)  # maillage de la configuration de référence, non déformé
@@ -2590,6 +2605,18 @@ def _(
     _ax.set_ylim(_zoom[2], _zoom[3])
     _ax.set_title("$\\varepsilon_{xx}$ mesuré")
     _ax.set_axis_off()
+    # déplacements mesurés, translation d'ensemble retirée (sinon elle masque tout : environ 3 px)
+    _ux, _uy = _p.deplacement_pixels(_u)
+    for _ax, _comp, _nom in ((_axes[0, 2], _ux, "u_x"), (_axes[1, 2], _uy, "u_y")):
+        _cent = _comp - _comp[_v].mean()
+        _lim = np.abs(_cent[_v]).max()
+        _ax.imshow(_I0, cmap="gray", vmin=0, vmax=1, alpha=0.35)
+        _m = _ax.imshow(_p.vers_image(_cent), cmap="RdBu_r", vmin=-_lim, vmax=_lim)
+        plt.colorbar(_m, ax=_ax, fraction=0.046, label="px")
+        _ax.set_xlim(_zoom[0], _zoom[1])
+        _ax.set_ylim(_zoom[2], _zoom[3])
+        _ax.set_title(f"${_nom}$ mesuré, moins sa moyenne ({_comp[_v].mean():+.2f} px)")
+        _ax.set_axis_off()
     _ax = _axes[1, 0]
     _ax.plot(_r / _a, _eps_kirsch * 1e3, "k-", lw=2, label="Kirsch (valeurs vraies)")
     _ax.plot(np.abs(_p.Y[_axe] - _c[1]) / _a, _Hxx[_axe] * 1e3, ".", ms=4, color="#e6007e", alpha=0.6, label="DIC")
@@ -2690,7 +2717,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     # >>> ETUDIANT
     # mo.md(r"""

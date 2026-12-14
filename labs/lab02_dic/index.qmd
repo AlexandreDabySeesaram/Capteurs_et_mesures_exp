@@ -314,6 +314,40 @@ $$\frac{\mathrm d\vect\theta^*}{\mathrm d\vect p} = -\,\tens{\mathcal H}^{-1}\,\
 \qquad \tens{\mathcal H} = \frac{\partial^2 J}{\partial\vect\theta^2}.$$
 Toutes ces dérivées sont obtenues symboliquement à partir de votre fonction coût, sans formule à établir à la main.
 
+::: {.callout-note collapse="true"}
+## Détail du calcul des sensibilités
+
+**1. La condition d'optimalité définit $\vect\theta^*$ comme fonction des données.** On note $\vect g(\vect\theta, \vect p) = \vect\nabla_{\vect\theta} J(\vect\theta, \vect p)$
+le gradient de la fonction coût par rapport aux paramètres : deux composantes, $\partial J/\partial E$ et $\partial J/\partial\nu$.
+L'identification résout $\vect g(\vect\theta^*, \vect p) = \vect 0$ pour les données $\vect p$ mesurées. Si l'on change un peu les données,
+on refait l'identification et l'on trouve un autre optimum : $\vect\theta^*$ est donc une fonction $\vect\theta^*(\vect p)$, et
+$$\vect g\big(\vect\theta^*(\vect p), \vect p\big) = \vect 0 \quad \text{pour tout } \vect p .$$
+
+**2. On dérive cette identité par rapport à une donnée $p_i$.** Le membre de gauche dépend de $p_i$ de deux façons : directement,
+et à travers $\vect\theta^*$. La règle de dérivation des fonctions composées donne
+$$\underbrace{\frac{\partial \vect g}{\partial \vect\theta}}_{\tens{\mathcal H}\ (2\times 2)}\;\frac{\mathrm d\vect\theta^*}{\mathrm d p_i}
+\;+\; \underbrace{\frac{\partial \vect g}{\partial p_i}}_{\partial^2 J / \partial\vect\theta\,\partial p_i\ (2\times 1)} \;=\; \vect 0 .$$
+La matrice $\tens{\mathcal H} = \partial^2 J/\partial\vect\theta^2$ est le hessien de $J$ en $(E, \nu)$ : celui-là même qu'utiliserait
+un algorithme de Newton pour l'identification. Il est inversible quand l'optimum est bien défini (fond de vallée non plat).
+
+**3. On résout ce petit système linéaire** pour chaque donnée $p_i$ :
+$\dfrac{\mathrm d\vect\theta^*}{\mathrm d p_i} = -\,\tens{\mathcal H}^{-1}\,\dfrac{\partial^2 J}{\partial\vect\theta\,\partial p_i}$.
+En rangeant les données côte à côte, on obtient la matrice $2 \times n_p$ de la formule ci-dessus ; sa première ligne contient
+les sensibilités $\partial E/\partial p_i$, la seconde les $\partial \nu/\partial p_i$. Aucune nouvelle identification n'est nécessaire :
+tout s'évalue à l'optimum déjà trouvé.
+
+**4. Contrôle sur un cas simple.** Le terme en $E$ de $J$ ne dépend de $w$ et $e$ qu'à travers la section $S_0 = w\,e$, et son minimum
+s'écrit explicitement :
+$$\frac{\partial J}{\partial E} = 0 \;\Longrightarrow\; E^* = \frac{\sum_k \varepsilon_{xx,k}\, F_k}{S_0\,\sum_k \varepsilon_{xx,k}^2}
+\quad\Longrightarrow\quad \frac{\partial E^*}{\partial w} = -\frac{E^*}{w}, \qquad \frac{w}{E^*}\frac{\partial E^*}{\partial w} = -1 .$$
+Le calcul symbolique du notebook doit retrouver exactement cette valeur : c'est un bon test de votre fonction coût.
+
+**5. Des sensibilités à l'incertitude.** Pour de petites erreurs $\delta p_i$ sur les données, le développement de Taylor au premier ordre
+donne $\delta E \approx \sum_i \frac{\partial E}{\partial p_i}\,\delta p_i$. Si les erreurs sont indépendantes, de moyenne nulle et
+d'écarts-types $u(p_i)$, la variance d'une somme de termes indépendants est la somme des variances :
+c'est la formule du GUM ci-dessous. Elle n'est valable que si les erreurs restent assez petites pour que cette linéarisation tienne.
+:::
+
 * Vérification immédiate : comme $E^* \propto 1/(w\,e)$, la sensibilité relative $\frac{w}{E}\frac{\partial E}{\partial w}$ doit valoir $-1$,
   et de même pour $e$. Une erreur de 1 % sur l'épaisseur donne 1 % d'erreur sur $E$.
 * À l'inverse, une erreur sur la déformation pèse d'autant plus que les déformations sont petites : c'est la difficulté propre aux métaux.
