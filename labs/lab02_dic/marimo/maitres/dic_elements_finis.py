@@ -19,7 +19,7 @@ __generated_with = "0.25.2"
 app = marimo.App(width="medium")
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _():
     import marimo as mo
     import io
@@ -56,6 +56,8 @@ def _(mo):
     * Ce notebook tourne **entièrement dans votre navigateur** : rien à installer.
     * Les cellules marquées **TODO** sont à compléter. Cliquez sur « ::fa6-solid:lightbulb:: Indice » pour obtenir de l'aide ;
       des vérifications automatiques valident vos résultats au fur et à mesure.
+    * Le code fourni (assemblage, algorithme de Newton, figures) est **replié** pour alléger la lecture : survolez une cellule
+      et cliquez sur l'icône ::fa6-solid:eye:: (ou ::fa6-solid:code::) pour l'afficher.
     * Le notebook est *réactif* : quand vous modifiez une cellule et l'exécutez (`Ctrl/Cmd + Entrée`),
       toutes les cellules qui en dépendent sont ré-exécutées automatiquement.
     * Votre code est conservé dans le navigateur, mais pensez à **télécharger votre notebook**
@@ -116,7 +118,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 async def _(io, mo, np):
     async def lire_octets(chemin):
         """Lit un fichier, localement ou par le réseau (navigateur)."""
@@ -138,7 +140,7 @@ async def _(io, mo, np):
     return RENDU_TRACTION, RENDU_TROU
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     source = mo.ui.dropdown(
         options=["Essai synthétique", "Fichier .npz (images réelles)"], value="Essai synthétique", label="Source des données"
@@ -149,7 +151,7 @@ def _(mo):
     return bruit, fichier_npz, source
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(RENDU_TRACTION, ndimage, np):
     def generer_speckle(n, taille=3.0, graine=0):
         """Mouchetis n x n à valeurs dans [0, 1] : bruit blanc lissé puis contrasté."""
@@ -208,7 +210,7 @@ def _(RENDU_TRACTION, ndimage, np):
     return essai_npz, essai_synthetique, generer_speckle, transporter
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     bruit,
     essai_npz,
@@ -249,7 +251,7 @@ def _(
     return I0_ref, It_seq, S0, essai, forces
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(essai, mo):
     _ny, _nx = essai["images"][0].shape
     _x0, _y0, _x1, _y1 = essai["roi"]
@@ -267,7 +269,7 @@ def _(essai, mo):
     return roi_x, roi_y
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(I0_ref, It_seq, mo, plt, roi_x, roi_y):
     ROI = (int(roi_x.value[0]), int(roi_y.value[0]), int(roi_x.value[1]), int(roi_y.value[1]))
     mo.stop(
@@ -410,7 +412,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(np):
     def gradient_fourier(img, sigma=0.0):
         """Image filtrée et ses dérivées (img_x, img_y), calculées dans l'espace de Fourier."""
@@ -466,7 +468,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(np):
     def maillage(x0, y0, nex, ney, h):
         """Grille de (nex+1) x (ney+1) nœuds d'origine (x0, y0) et de pas h ; éléments Q4 (sens trigonométrique)."""
@@ -512,7 +514,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     demo_ux = mo.ui.slider(-5.0, 5.0, value=3.0, step=0.5, label="Déplacement du nœud 3 selon x (px)", show_value=True)
     demo_uy = mo.ui.slider(-5.0, 5.0, value=2.0, step=0.5, label="selon y (px)", show_value=True)
@@ -594,16 +596,18 @@ def _(mo):
 
     **Où intervient la dérivée de l'image.** Le gradient $\nabla I_t$, évalué en $\boldsymbol{\varphi}(\boldsymbol{X})$,
     apparaît dans le résidu **et** dans la tangente :
+
     $$R_{bk} = r\,\frac{\partial r}{\partial U_{bk}} = -\big(I_0 - I_t\big)\, I_{t,k}\, N_b,
     \qquad
-    K_{bk,cl} = \frac{\partial r}{\partial U_{bk}}\frac{\partial r}{\partial U_{cl}}
-    + \underbrace{r\,\frac{\partial^2 r}{\partial U_{bk} \partial U_{cl}}}_{\text{négligé}} \approx N_b\,N_c\, I_{t,k}\, I_{t,l}.$$
+    K_{bk,cl} = \frac{\partial r}{\partial U_{bk}}\frac{\partial r}{\partial U_{cl}} +
+    \underbrace{r\,\frac{\partial^2 r}{\partial U_{bk} \partial U_{cl}}}_{\text{négligé}} \approx N_b\,N_c\, I_{t,k}\, I_{t,l}.$$
+
     Par exemple, pour le nœud 1 ($U_0 = U_{1x}$, $U_1 = U_{1y}$) : $K_{0,0} = N_1^2\, I_{t,x}^2$ et $K_{0,1} = N_1^2\, I_{t,x}\, I_{t,y}$.
     * Dans $\boldsymbol{R}$, le gradient « oriente » l'écart de niveaux de gris $I_0 - I_t$ : un pixel trop sombre ou trop clair
       pousse les nœuds voisins dans la direction de $\nabla I_t$, pondérée par $N_a$. Là où l'image est uniforme ($\nabla I_t = \boldsymbol{0}$),
       le pixel n'apporte aucune information : c'est le rôle de la régularisation de combler ce manque.
     * Dans $\boldsymbol{K}$, on obtient le produit $\nabla I_t \otimes \nabla I_t$ : la « raideur » apportée par l'image est forte
-      dans la direction du gradient et nulle perpendiculairement (problème de l'ouverture).
+      dans la direction du gradient et nulle perpendiculairement : un motif rayé ne renseigne que sur le déplacement perpendiculaire à ses raies.
     * Le terme négligé fait intervenir les **dérivées secondes de l'image**, très sensibles au bruit, et il est petit près
       de la solution (où $r \approx 0$) : c'est la méthode de **Gauss-Newton**. La tangente reste positive et le résidu,
       donc la solution, reste **exact**. Dans le code fourni, cette hypothèse se traduit par des dérivées de $I_{t,x}$, $I_{t,y}$ déclarées nulles.
@@ -618,7 +622,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(sp):
     # --- l'image courante I_t comme fonction abstraite (cellule fournie) ---
     def _derivee_nulle(self, argindex=1):
@@ -696,7 +700,7 @@ def _(I0_s, I_t, phi_x, phi_y, sp):
     return (psi_img,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(U_e, abstraire, mo, psi_img, sp):
     # --- dérivation automatique (cellule fournie) : résidu (8) et tangente de Gauss-Newton (8 x 8) ---
     mo.stop(psi_img is None, mo.callout(mo.md("**TODO 1** pas encore complété."), kind="warn"))
@@ -840,7 +844,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(REGULARISATIONS, mo):
     choix_reg = mo.ui.dropdown(options=list(REGULARISATIONS), value=list(REGULARISATIONS)[0], label="Régularisation")
     alpha = mo.ui.slider(steps=[0.0, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0], value=0.1, label="Poids α (px²)", show_value=True)
@@ -859,7 +863,7 @@ def _(REGULARISATIONS, mo):
     return SIGMA_FILTRE, alpha, choix_reg, extrapoler, nu_reg, panneau, taille_elem
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     I0_s,
     It_s,
@@ -913,7 +917,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
     def _empiler(valeurs, forme):
         """Liste (éventuellement imbriquée) de tableaux ou de constantes -> tableau (..., 8) ou (..., 8, 8)."""
@@ -1022,7 +1026,7 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
     return (ProblemeDIC,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     ProblemeDIC,
     ROI,
@@ -1175,7 +1179,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(np, spsolve):
     def newton(probleme, u0, tol=1e-3, itmax=30, c_armijo=1e-4, t_min=1 / 64):
         u = u0.copy()
@@ -1240,7 +1244,7 @@ def _(mo, panneau):
     return amplification, lancer
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(correler_sequence, creer_probleme, extrapoler, It_seq, lancer, mo, time):
     mo.stop(not lancer.value, mo.callout(mo.md("Cliquez sur le bouton pour lancer la corrélation."), kind="info"))
     _t0 = time.perf_counter()
@@ -1256,7 +1260,7 @@ def _(correler_sequence, creer_probleme, extrapoler, It_seq, lancer, mo, time):
     return (resultats,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(It_seq, amplification, forces, mo, plt, resultats):
     # aperçu immédiat : chaque image courante avec le maillage déformé obtenu
     _n = len(resultats)
@@ -1276,13 +1280,13 @@ def _(It_seq, amplification, forces, mo, plt, resultats):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo, resultats):
     image_affichee = mo.ui.slider(0, len(resultats), value=len(resultats), step=1, label="Image affichée (0 = référence)", show_value=True)
     return (image_affichee,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(I0_ref, It_seq, amplification, image_affichee, mo, np, plt, resultats):
     _k = image_affichee.value - 1  # -1 : image de référence, non déformée
     _p = resultats[max(_k, 0)]["probleme"]
@@ -1336,7 +1340,7 @@ def _(image_affichee, mo):
     return (depart_nul,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(depart_nul, image_affichee, mo, newton, np, resultats):
     _r = resultats[max(image_affichee.value, 1) - 1]  # la référence n'a rien à converger : image 1
     if depart_nul.value:
@@ -1348,7 +1352,7 @@ def _(depart_nul, image_affichee, mo, newton, np, resultats):
     return historique_vu, iteration, probleme_vu
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(It_seq, amplification, depart_nul, historique_vu, image_affichee, iteration, mo, np, plt, probleme_vu):
     _p, _h = probleme_vu, historique_vu[iteration.value]
     (_It,) = _p.interpoler(_h["u"], avec_gradient=False)
@@ -1449,7 +1453,7 @@ def _(deformations_moyennes, mo, np):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(S0, deformations_moyennes, essai, forces, mo, np, plt, resultats):
     _eps = [deformations_moyennes(*_r["probleme"].gradient_pixels(_r["u"])) for _r in resultats]
     mo.stop(_eps[0][0] is None, mo.callout(mo.md("Complétez le **TODO 3**."), kind="warn"))
@@ -1483,8 +1487,8 @@ def _(mo):
     ## 11. Identification de $(E, \nu)$
 
     On cherche les paramètres $\boldsymbol{\theta} = (E, \nu)$ qui expliquent au mieux les $n$ paliers mesurés, au sens des moindres carrés :
-    $$J(E, \nu) = \sum_{k=1}^{n} \underbrace{\frac12\left(\frac{E\,\varepsilon_{xx,k} - F_k / S_0}{\sigma_{\text{réf}}}\right)^2
-    + \frac12\left(\frac{\varepsilon_{yy,k} + \nu\,\varepsilon_{xx,k}}{\varepsilon_{\text{réf}}}\right)^2}_{j_k}.$$
+    $$J(E, \nu) = \sum_{k=1}^{n} \underbrace{\frac12\left(\frac{E\,\varepsilon_{xx,k} - F_k / S_0}{\sigma_{\text{réf}}}\right)^2 +
+    \frac12\left(\frac{\varepsilon_{yy,k} + \nu\,\varepsilon_{xx,k}}{\varepsilon_{\text{réf}}}\right)^2}_{j_k}.$$
     Les échelles $\sigma_{\text{réf}}$ et $\varepsilon_{\text{réf}}$ (la plus grande contrainte et la plus grande déformation mesurées)
     rendent les deux termes sans dimension et comparables.
 
@@ -1578,7 +1582,7 @@ def _(np):
     return (descente_gradient,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(eps_xx, eps_yy, essai, forces, mo, np, sp, terme_cout):
     # --- fonction coût symbolique et ses dérivées (cellule fournie) ---
     E_s, nu_s = sp.symbols("E nu", positive=True)
@@ -1612,7 +1616,7 @@ def _(eps_xx, eps_yy, essai, forces, mo, np, sp, terme_cout):
     return E_0, J_theta, donnees_num, donnees_s, grad_sym, grad_theta, theta_s
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(E_0, J_theta, S0, descente_gradient, eps_xx, eps_yy, essai, forces, grad_theta, mo, np, plt):
     theta_opt, _hist = descente_gradient(J_theta, grad_theta, [1.0, 0.3])
     mo.stop(theta_opt is None, mo.callout(mo.md("Complétez le **TODO 5**."), kind="warn"))
@@ -1651,8 +1655,8 @@ def _(mo):
     À l'optimum, le gradient est nul : $\nabla_{\boldsymbol\theta} J(\boldsymbol\theta^*, \boldsymbol p) = \boldsymbol 0$, où $\boldsymbol p$ rassemble
     les données ($w$, $e$, les efforts $F_k$ et les déformations mesurées). Si une donnée varie de $\mathrm{d}p$, l'optimum se déplace
     de façon à garder ce gradient nul. En dérivant cette condition (théorème des fonctions implicites) :
-    $$\underbrace{\frac{\partial^2 J}{\partial \boldsymbol\theta^2}}_{\boldsymbol{\mathcal H}}\,\frac{\mathrm{d}\boldsymbol\theta^*}{\mathrm{d}\boldsymbol p}
-    + \frac{\partial^2 J}{\partial \boldsymbol\theta\, \partial \boldsymbol p} = \boldsymbol 0
+    $$\underbrace{\frac{\partial^2 J}{\partial \boldsymbol\theta^2}}_{\boldsymbol{\mathcal H}}\,\frac{\mathrm{d}\boldsymbol\theta^*}{\mathrm{d}\boldsymbol p} +
+    \frac{\partial^2 J}{\partial \boldsymbol\theta\, \partial \boldsymbol p} = \boldsymbol 0
     \quad\Longrightarrow\quad
     \frac{\mathrm{d}\boldsymbol\theta^*}{\mathrm{d}\boldsymbol p} = -\,\boldsymbol{\mathcal H}^{-1}\,\frac{\partial^2 J}{\partial \boldsymbol\theta\, \partial \boldsymbol p}.$$
     Toutes ces dérivées sont obtenues par SymPy à partir de **votre** fonction coût. Vérification immédiate :
@@ -1667,7 +1671,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     u_largeur = mo.ui.slider(0.0, 0.2, value=0.05, step=0.01, label="u(w) : pied à coulisse (mm)", show_value=True)
     u_epaisseur = mo.ui.slider(0.0, 0.2, value=0.05, step=0.01, label="u(e) : pied à coulisse (mm)", show_value=True)
@@ -1676,7 +1680,7 @@ def _(mo):
     return u_deformation, u_effort, u_epaisseur, u_largeur
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     E_0,
     E_id,
@@ -1769,7 +1773,7 @@ def _(mo):
     return choix_etude, lancer_etude
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     S0,
     choix_etude,
@@ -1896,7 +1900,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(bruit, essai, mo, np, plt, resultats):
     _rms = []
     for _r in resultats:
@@ -1945,7 +1949,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo, np, plt, residu_final, resultats):
     _p, _u = resultats[-1]["probleme"], resultats[-1]["u"]
     _a = _p.alpha
@@ -2004,7 +2008,7 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(E_id, S0, covariance_U, forces, mo, np, nu_id, plt, resultats):
     _p, _u = resultats[-1]["probleme"], resultats[-1]["u"]
     _x_org = _p.noeuds[_p.elems[:, 0], 0]
@@ -2117,7 +2121,7 @@ def _(mo):
     return (saut,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     ProblemeDIC,
     alpha,
@@ -2250,8 +2254,8 @@ def _(mo):
 
     On considère une **plaque trouée** (trou de rayon $a$) en traction sous la contrainte lointaine $S$. Pour une plaque grande
     devant le trou, en contraintes planes, le champ de déplacement est connu (**solution de Kirsch**) :
-    $$u_r = \frac{S}{4G}\left[r\left(\frac{\kappa - 1}{2} + \cos 2\theta\right) + \frac{a^2}{r}\big(1 + (1+\kappa)\cos 2\theta\big)
-    - \frac{a^4}{r^3}\cos 2\theta\right],\qquad
+    $$u_r = \frac{S}{4G}\left[r\left(\frac{\kappa - 1}{2} + \cos 2\theta\right) + \frac{a^2}{r}\big(1 + (1+\kappa)\cos 2\theta\big) -
+    \frac{a^4}{r^3}\cos 2\theta\right],\qquad
     u_\theta = \frac{S}{4G}\left[(1 - \kappa)\frac{a^2}{r} - r - \frac{a^4}{r^3}\right]\sin 2\theta,$$
     avec $G = \frac{E}{2(1+\nu)}$ et $\kappa = \frac{3 - \nu}{1 + \nu}$. Loin du trou, on retrouve la traction uniforme ; près du trou,
     la concentration de contrainte (facteur 3) et la forme du champ dépendent de $\nu$.
@@ -2263,22 +2267,27 @@ def _(mo):
     linéaires, et il ne reste qu'à minimiser la fonction d'une variable $J(\nu)$, que l'on trace.
 
     **Un maillage qui épouse le trou.** Les images sont, comme pour l'éprouvette lisse, rendues avec Blender : une plaque mouchetée
-    percée d'un vrai trou, à travers lequel on voit la paillasse. La zone d'intérêt est maillée « en O » : des quadrangles dont
-    les nœuds intérieurs sont **sur le bord du trou** (à 2 px près : le bord est flou sur l'image) et dont les côtés suivent les rayons.
-    Les couches s'épaississent en s'éloignant du trou pour que les éléments restent proches de carrés : petits près du trou,
+    percée d'un vrai trou, à travers lequel on voit la paillasse. La zone d'intérêt, un carré centré sur le trou, est maillée
+    « en O » : des quadrangles dont les nœuds intérieurs sont **sur le bord du trou** (à 2 px près : le bord est flou sur l'image),
+    rangés en couches circulaires près du trou, qui se redressent progressivement pour rejoindre le carré. Les couches s'épaississent en s'éloignant du trou pour que les éléments restent proches de carrés : petits près du trou,
     où le champ varie vite, de l'ordre de $h/3$ sur le bord de la zone d'intérêt (6 px au moins).
     Les éléments ne sont plus des carrés de $h \times h$ pixels : chacun a sa forme, ses pixels et ses fonctions de forme
     $N_a(\xi(\boldsymbol X), \eta(\boldsymbol X))$, obtenues en inversant la transformation isoparamétrique
     $\boldsymbol X = \sum_a N_a(\xi, \eta)\,\boldsymbol X_a$ pixel par pixel. Les énergies, le résidu, la tangente et l'algorithme
     de Newton sont **exactement les mêmes**.
 
+    Ce maillage est construit pour l'essai : il est symétrique comme le trou, sans lignes de raccord où les éléments
+    se déformeraient, et ses éléments rapetissent là où la déformation varie vite.
+
     Les éléments sont petits, donc chacun voit peu de pixels : il faut régulariser davantage. Une énergie élastique forte tirerait
     toutes les déformations vers zéro et biaiserait $E$. On ajoute plutôt un **écart à l'équilibre** : avec la matrice de rigidité
-    $\mathbb K$ du maillage, les forces nodales $\mathbb K\,\{U\}$ doivent être nulles en tout nœud **intérieur** (pas d'effort
-    extérieur dans la matière), et l'on pénalise $\alpha_{eq}\,\tfrac12 \|\mathbb P_{int}\,\mathbb K\,\{U\}\|^2$.
+    $\mathbb K$ du maillage, les forces nodales $\mathbb K\,\{U\}$ doivent être nulles en tout nœud qui ne reçoit pas d'effort
+    extérieur : les nœuds intérieurs, **et ceux du bord du trou**, qui est libre. On pénalise
+    $\alpha_{eq}\,\tfrac12 \|\mathbb P\,\mathbb K\,\{U\}\|^2$, où $\mathbb P$ retient ces nœuds. Seuls ceux du bord de la zone
+    d'intérêt en sont exclus : la matière coupée y transmet des efforts que l'on ne connaît pas.
     Un champ élastique équilibré, comme celui de Kirsch, n'est pas pénalisé, quelle que soit la concentration de déformation au bord
     du trou ; seul le bruit, qui n'est pas équilibré, l'est. Une petite énergie élastique ($\alpha = 30$) tient en plus les nœuds du
-    bord, que l'écart à l'équilibre laisse libres (voir l'encadré « À propos de la régularisation » du sujet).
+    bord de la zone d'intérêt, que l'écart à l'équilibre laisse libres (voir l'encadré « À propos de la régularisation » du sujet).
 
     C'est l'un des atouts de la corrélation éléments finis : la cinématique mesurée peut suivre la **géométrie** de l'éprouvette,
     là où les déformations sont les plus fortes (le facteur 3 de concentration de contrainte est atteint au bord même du trou).
@@ -2286,37 +2295,38 @@ def _(mo):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(ProblemeDIC, gradient_fourier, ndimage, np, sparse):
-    def maillage_o(c, a, L, h):
-        """Maillage Q4 « en O » épousant le trou (centre c, rayon a) dans le carré de demi-côté L, en pixels."""
-        _nt = max(2, int(round(2 * L / h)))  # éléments le long d'un côté du carré
-        _s = np.linspace(0.0, 1.0, _nt + 1)
+    def maillage_o(c, a, L, h, p=3):
+        """Maillage Q4 « en O » épousant le trou (centre c, rayon a) dans le carré de demi-côté L, en pixels.
+        Près du trou, les couches sont des cercles ; elles se déforment progressivement (poids t**p) pour rejoindre le carré :
+        pas de ligne de raccord, et des éléments proches de carrés partout. Environ h sur le bord du carré."""
+        _ncote = max(2, int(round(2 * L / h)))  # éléments par côté du carré
+        _nt = 4 * _ncote  # éléments sur un tour
         # couches dont l'épaisseur croît en progression géométrique, de la longueur d'un arc sur le trou (d0)
-        # à celle d'un élément sur le bord du carré (d1) : des quadrangles proches de carrés partout
-        _d0, _d1 = a * np.pi / 2 / _nt, 2 * L / _nt
+        # à celle d'un élément sur le bord du carré (d1)
+        _d0, _d1 = 2 * np.pi * a / _nt, 2 * L / _ncote
         _meilleur = None
-        for _nr in range(2, 60):
+        for _nr in range(2, 80):
             _dr = _d0 * (_d1 / _d0) ** (np.arange(_nr) / (_nr - 1))
             if _meilleur is None or abs(_dr.sum() - (L - a)) < abs(_meilleur.sum() - (L - a)):
                 _meilleur = _dr
         _t = np.r_[0.0, np.cumsum(_meilleur)] / _meilleur.sum()
         _nr = len(_meilleur)
-        _pts, _els = [], []
-        for _q in range(4):  # un bloc par côté du carré, tourné de 90° à chaque fois
-            _rot = np.array([[np.cos(_q * np.pi / 2), -np.sin(_q * np.pi / 2)], [np.sin(_q * np.pi / 2), np.cos(_q * np.pi / 2)]])
-            _phi = -np.pi / 4 + np.pi / 2 * _s
-            _cercle = a * np.column_stack([np.cos(_phi), np.sin(_phi)]) @ _rot.T
-            _carre = np.column_stack([np.full_like(_s, L), -L + 2 * L * _s]) @ _rot.T
-            _bloc = (1 - _t[:, None, None]) * _cercle[None] + _t[:, None, None] * _carre[None]  # (nr+1, nt+1, 2)
-            _i, _j = np.meshgrid(np.arange(_nt), np.arange(_nr))
-            _n0 = sum(len(_p) for _p in _pts) + (_j * (_nt + 1) + _i).ravel()
-            _pts.append(_bloc.reshape(-1, 2))
-            _els.append(np.column_stack([_n0, _n0 + 1, _n0 + _nt + 2, _n0 + _nt + 1]))
-        _pts = np.vstack(_pts) + np.asarray(c)
-        # nœuds communs à deux blocs : on les fusionne
-        noeuds, _inv = np.unique(np.round(_pts, 6), axis=0, return_inverse=True)
-        return noeuds, _inv.ravel()[np.vstack(_els)]
+        # point i du tour : angle régulier sur le cercle, abscisse régulière sur le côté correspondant du carré
+        _q, _s = np.arange(_nt) // _ncote, (np.arange(_nt) % _ncote) / _ncote
+        _phi = -np.pi / 4 + np.pi / 2 * (_q + _s)
+        _cos, _sin = np.cos(np.pi / 2 * _q), np.sin(np.pi / 2 * _q)
+        _cx, _cy = np.full(_nt, float(L)), -L + 2 * L * _s  # côté droit, puis tourné de q x 90°
+        _carre = np.column_stack([_cos * _cx - _sin * _cy, _sin * _cx + _cos * _cy])
+        _dir = np.column_stack([np.cos(_phi), np.sin(_phi)])
+        _rayon, _w = a + (L - a) * _t, _t**p
+        _pts = (1 - _w)[:, None, None] * _rayon[:, None, None] * _dir[None] + _w[:, None, None] * _carre[None]
+        noeuds = _pts.reshape(-1, 2) + np.asarray(c, dtype=float)
+        _j, _i = np.meshgrid(np.arange(_nr), np.arange(_nt), indexing="ij")
+        _n = lambda jj, ii: (jj * _nt + ii % _nt).ravel()
+        elems = np.column_stack([_n(_j, _i), _n(_j, _i + 1), _n(_j + 1, _i + 1), _n(_j + 1, _i)])
+        return noeuds, elems
 
     def pixels_elements(noeuds, elems, garder):
         """Pixels (centres entiers) de chaque élément, coordonnées locales (xi, eta) par inversion de la transformation Q4.
@@ -2371,7 +2381,7 @@ def _(ProblemeDIC, gradient_fourier, ndimage, np, sparse):
         Les pixels de remplissage (poids nul) ont N = 0 et I_0 = I_t : ils ne contribuent ni à l'énergie, ni à R, ni à K."""
 
         def __init__(self, I0, It, noeuds, elems, garder, sigma, alpha, lam, mu, noyaux, alpha_eq=0.0, bord=None):
-            # alpha : énergie de régularisation de ProblemeDIC ; alpha_eq : écart à l'équilibre aux nœuds intérieurs (voir plus bas)
+            # alpha : énergie de régularisation de ProblemeDIC ; alpha_eq : écart à l'équilibre aux nœuds non chargés (voir plus bas)
             self.h, self.alpha, self.alpha_eq, self.lam, self.mu, self.k = None, alpha, alpha_eq, lam, mu, noyaux
             self.noeuds, self.elems = noeuds, elems
             self.X, self.Y, self.N, self.dNx, self.dNy, self.poids = pixels_elements(noeuds, elems, garder)
@@ -2392,12 +2402,26 @@ def _(ProblemeDIC, gradient_fourier, ndimage, np, sparse):
             self._N = [self.N[:, :, _a] for _a in range(4)]
             self._dN = [self.dNx[:, :, _a] for _a in range(4)] + [self.dNy[:, :, _a] for _a in range(4)]
             # Régularisation par écart à l'équilibre : la matrice de rigidité K_el (celle de l'énergie de régularisation,
-            # assemblée à u = 0) donne les forces nodales f = K_el u. Un champ équilibré, sans effort extérieur, a f = 0 en tout
-            # nœud intérieur ; on pénalise donc |f|² sur les nœuds intérieurs seulement. Le champ de Kirsch n'est pas pénalisé
+            # assemblée à u = 0) donne les forces nodales f = K_el u. Un champ équilibré a f = 0 en tout nœud qui ne reçoit pas
+            # d'effort extérieur ; on pénalise |f|² sur ces nœuds seulement (bord(x, y) donne les autres). Le champ de Kirsch n'est pas pénalisé
             # (à l'erreur de discrétisation près), contrairement à l'énergie élastique, qui tire les déformations vers zéro.
-            _zero = [np.zeros((len(elems), 1))] * 8
-            _Ke = np.stack([np.stack([np.broadcast_to(np.asarray(_k, dtype=float), self.I0.shape) for _k in _ligne], -1)
-                            for _ligne in self.k["K_reg"](*_zero, *self._dN, lam, mu)], -1).sum(1)
+            # K_el est intégrée par Gauss (2 x 2 points) et non sur les pixels : un élément de quelques pixels, découpé en
+            # escalier par la grille des pixels, aurait une rigidité faussée, différente selon son orientation.
+            _xa, _ea = np.array([-1, 1, 1, -1]), np.array([-1, -1, 1, 1])
+            _D = np.array([[lam + 2 * mu, lam, 0], [lam, lam + 2 * mu, 0], [0, 0, mu]])
+            _Ke = np.zeros((len(elems), 8, 8))
+            _x = noeuds[elems]  # (n_el, 4, 2)
+            for _xi in (-1 / np.sqrt(3), 1 / np.sqrt(3)):
+                for _eta in (-1 / np.sqrt(3), 1 / np.sqrt(3)):
+                    _dxi, _deta = 0.25 * _xa * (1 + _eta * _ea), 0.25 * _ea * (1 + _xi * _xa)
+                    _J = np.stack([[_x[:, :, 0] @ _dxi, _x[:, :, 0] @ _deta], [_x[:, :, 1] @ _dxi, _x[:, :, 1] @ _deta]])
+                    _det = _J[0, 0] * _J[1, 1] - _J[0, 1] * _J[1, 0]
+                    _dX = (_J[1, 1][:, None] * _dxi - _J[1, 0][:, None] * _deta) / _det[:, None]
+                    _dY = (-_J[0, 1][:, None] * _dxi + _J[0, 0][:, None] * _deta) / _det[:, None]
+                    _B = np.zeros((len(elems), 3, 8))
+                    _B[:, 0, 0::2], _B[:, 1, 1::2] = _dX, _dY
+                    _B[:, 2, 0::2], _B[:, 2, 1::2] = _dY, _dX
+                    _Ke += np.einsum("eki,kl,elj->eij", _B, _D, _B) * _det[:, None, None]
             _Kel = sparse.csr_matrix((_Ke.ravel(), (self.I, self.J)), shape=(self.ndof, self.ndof))
             _Kel = _Kel / np.mean(_Kel.diagonal())  # adimensionnée : alpha ne dépend pas de la taille des éléments
             _interieur = np.ones(len(noeuds), dtype=bool) if bord is None else ~bord(noeuds[:, 0], noeuds[:, 1])
@@ -2429,7 +2453,7 @@ def _(ProblemeDIC, gradient_fourier, ndimage, np, sparse):
             _im[self.Y[_v], self.X[_v]] = valeurs[_v]
             return _im
 
-    # régularisation : un peu d'énergie élastique (tient les nœuds du bord) et un fort écart à l'équilibre (nœuds intérieurs)
+    # régularisation : un peu d'énergie élastique (tient le bord de la zone d'intérêt) et un fort écart à l'équilibre (nœuds non chargés, y compris le bord libre du trou)
     ALPHA_TROU, ALPHA_EQ = 30.0, 1e4
     return ALPHA_EQ, ALPHA_TROU, ProblemeDICMaillage, maillage_o
 
@@ -2441,7 +2465,7 @@ def _(mo):
     return bruit_trou, contrainte_trou
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(
     ALPHA_EQ,
     ALPHA_TROU,
@@ -2480,14 +2504,16 @@ def _(
     _I0 = _ims[0]
     _It = _ims[_k + 1] + bruit_trou.value * np.random.default_rng(4).standard_normal(_I0.shape)
     _h = taille_elem.value
-    _L = 80  # demi-côté de la zone d'intérêt (px)
+    _L = 90  # demi-côté de la zone d'intérêt (px), un carré centré sur le trou
     _nu_r = nu_reg.value
     # maillage qui épouse le trou : nœuds intérieurs sur un cercle de rayon a + 2 px (le bord du trou est flou sur l'image),
     # éléments 3 fois plus fins que h sur le bord de la zone d'intérêt (6 px au moins), plus petits près du trou
     _noeuds, _elems = maillage_o(_c, _a + 2, _L, max(_h / 3, 6))
     _p = ProblemeDICMaillage(_I0, _It, _noeuds, _elems, lambda X, Y: np.hypot(X - _c[0], Y - _c[1]) > _a + 2,
                              SIGMA_FILTRE, ALPHA_TROU, _nu_r / (1 - _nu_r**2), 1 / (2 * (1 + _nu_r)), noyaux, alpha_eq=ALPHA_EQ,
-                             bord=lambda x, y: (np.hypot(x - _c[0], y - _c[1]) < _a + 2.5) | (np.maximum(np.abs(x - _c[0]), np.abs(y - _c[1])) > _L - 0.5))
+                             # nœuds sans écart à l'équilibre : seulement ceux du bord de la zone d'intérêt, où la matière
+                             # coupée transmet des efforts inconnus. Le bord du trou est libre : K U = 0 y est vrai aussi.
+                             bord=lambda x, y: np.maximum(np.abs(x - _c[0]), np.abs(y - _c[1])) > _L - 0.5)
     _zoom = [_c[0] - _L - 8, _c[0] + _L + 8, _c[1] + _L + 8, _c[1] - _L - 8]
 
     def _reference():
