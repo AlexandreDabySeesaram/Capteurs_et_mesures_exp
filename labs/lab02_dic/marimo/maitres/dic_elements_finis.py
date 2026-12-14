@@ -2931,9 +2931,11 @@ def _(
 
     def _carte_trou(ax, valeurs, cmap, vmin, vmax):
         """valeurs : tableau aux centres des sous-cellules (même ordre que _polys)."""
-        _col = PolyCollection(_polys, array=valeurs, cmap=cmap, edgecolors="face", linewidths=0.3, antialiased=False)
+        _col = PolyCollection(_polys, array=valeurs, cmap=cmap, edgecolors="face", linewidths=0.3)
         _col.set_clim(vmin, vmax)
         ax.add_collection(_col)
+        _tb = np.linspace(0, 2 * np.pi, 721)  # bord du trou du maillage, tracé lissé (sinon l'image le dessine en marches de pixels d'écran)
+        ax.plot(_c[0] + _rt * np.cos(_tb), _c[1] + _rt * np.sin(_tb), color="#555555", lw=0.8)
         _p.tracer_maillage(ax, couleur=(0, 0, 0, 0.12), lw=0.12)  # arêtes discrètes : on devine le maillage sans masquer la carte
         return _col
 
@@ -2968,12 +2970,12 @@ def _(
         _ax.set_axis_off()
     _ax = _axes[1, 0]
     _ax.plot(_r / _a, _eps_kirsch * 1e3, "k-", lw=2, label="Kirsch (valeurs vraies)")
-    _ax.plot(_rq[_ok_h] / _a, _haut["Hxx"][_ok_h] * 1e3, "-", lw=1.5, color="#e6007e", label="DIC, lu sur le maillage (au-dessus)")
-    _ax.plot(_rq[_ok_b] / _a, _bas["Hxx"][_ok_b] * 1e3, "--", lw=1.5, color="#00a3e0", label="DIC, lu sur le maillage (au-dessous)")
+    _ax.plot(_rq[_ok_h] / _a, _haut["Hxx"][_ok_h] * 1e3, "-", lw=1.5, color="#e6007e", label="DIC, demi-axe au-dessus du trou")
+    _ax.plot(_rq[_ok_b] / _a, _bas["Hxx"][_ok_b] * 1e3, "--", lw=1.5, color="#00a3e0", label="DIC, demi-axe au-dessous du trou")
     _ax.axvline(1, color="#999999", lw=0.8)
     _ax.set_xlabel("distance au centre du trou $r / a$ (axe vertical)")
     _ax.set_ylabel("$\\varepsilon_{xx}$ (‰)")
-    _ax.set_title("Concentration de déformation au bord du trou")
+    _ax.set_title("$\\varepsilon_{xx}$ sur l'axe vertical du trou, lu sur le maillage")
     _ax.legend(fontsize=8)
     _ax.grid(alpha=0.3)
     _ax = _axes[1, 1]
