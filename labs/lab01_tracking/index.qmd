@@ -118,8 +118,8 @@ $$
 \cos(\beta L)\cosh(\beta L) = -1 ,
 $$ {#eq-caracteristique}
 
-qui a une infinité de racines $\beta_n L$, une par mode. Cette équation **n'a pas de solution analytique** : ses racines
-se calculent numériquement, et on les lit dans une table (@tbl-modes ci-dessous). Ces nombres sans dimension dépendent des conditions aux limites
+qui a une infinité de racines $\beta_n L$, une par mode. Elle n'a pas de solution analytique : on utilise les valeurs
+tabulées (@tbl-modes). Ces nombres sans dimension dépendent des conditions aux limites
 **et** du numéro du mode, mais pas du matériau ni de la géométrie de la lame. $\beta_n$ est le **nombre d'onde** du mode $n$ :
 plus il est grand, plus la déformée ondule. Chaque mode a sa fréquence, donnée par @eq-mode1 avec $\beta_n L$ à la place
 de $\beta_1 L$, d'où
@@ -128,18 +128,16 @@ $$
 \frac{f_n}{f_1} = \left(\frac{\beta_n L}{\beta_1 L}\right)^2 .
 $$ {#eq-modes-superieurs}
 
-| Mode $n$ | $\beta_n L$ | $(2n-1)\,\pi/2$ | $f_n / f_1$ | Nœuds (position $x/L$) |
-|:---:|:---:|:---:|:---:|:---:|
-| 1 | 1,8751 | 1,5708 | 1 | aucun |
-| 2 | 4,6941 | 4,7124 | 6,27 | 0,783 |
-| 3 | 7,8548 | 7,8540 | 17,5 | 0,504 ; 0,868 |
-| 4 | 10,9955 | 10,9956 | 34,4 | 0,358 ; 0,644 ; 0,906 |
-| $n \geq 3$ | $\approx (2n-1)\,\pi/2$ | | $\approx \left(\frac{2n-1}{1{,}194}\right)^2$ | $n - 1$ nœuds |
+| Mode $n$ | $\beta_n L$ | $f_n / f_1$ | Nœuds (position $x/L$) |
+|:---:|:---:|:---:|:---:|
+| 1 | 1,875 | 1 | aucun |
+| 2 | 4,694 | 6,27 | 0,78 |
+| 3 | 7,855 | 17,5 | 0,50 ; 0,87 |
+| 4 | 10,996 | 34,4 | 0,36 ; 0,64 ; 0,91 |
 
 : Modes d'une poutre encastrée-libre. {#tbl-modes}
 
-Pour les modes élevés, $\cosh(\beta L)$ devient très grand, donc $\cos(\beta L) \to 0$ et $\beta_n L \to (2n-1)\,\pi/2$
-(colonne 3) : dès le mode 3, l'approximation est exacte à $10^{-4}$ près. Les fréquences ne sont **pas** des multiples entiers
+Les fréquences ne sont **pas** des multiples entiers
 de $f_1$, contrairement aux harmoniques d'une corde ($f_n = n f_1$) : $f_2 \approx 6{,}27\,f_1$, $f_3 \approx 17{,}5\,f_1$…
 Le mode $n$ a $n-1$ **nœuds**, des points où sa déformée s'annule : celui du mode 2 est à $0{,}78\,L$ de l'encastrement.
 
@@ -173,17 +171,13 @@ $$
 \cos(\beta L)\,\cosh(\beta L) = -1 .
 $$
 
-Elle n'a pas de solution analytique ; ses racines, calculées numériquement, sont données dans @tbl-modes
-($\beta_1 L \approx 1{,}875$, $\beta_2 L \approx 4{,}694$, $\beta_3 L \approx 7{,}855$…), une par mode. Chaque racine donne une pulsation propre en inversant la définition de $\beta$ :
+Ses racines, une par mode, sont données dans @tbl-modes. Chaque racine donne une pulsation propre en inversant la définition de $\beta$ :
 
 $$
 \omega_n = (\beta_n L)^2\,\sqrt{\frac{EI}{\mu L^4}} = (\beta_n L)^2\,\sqrt{\frac{EI}{m L^3}},
 $$
 
-d'où @eq-mode1 avec $f_1 = \omega_1 / 2\pi$. Cette relation ne **donne** pas $\beta_n$ : elle convertit chaque racine $\beta_n L$
-de l'équation caractéristique en pulsation. Les racines elles-mêmes n'ont pas d'expression exacte : on les calcule
-numériquement (@tbl-modes), et pour $n \geq 3$ on peut utiliser $\beta_n L \approx (2n-1)\,\pi/2$. Il n'existe pas de
-formule exacte donnant $\beta_n$ à partir de $\beta_1$. Pour une poutre posée sur deux appuis simples, on trouverait
+d'où @eq-mode1 avec $f_1 = \omega_1 / 2\pi$. Pour une poutre posée sur deux appuis simples, on trouverait
 $\beta_n L = n\pi$ ; c'est l'encastrement et le bout libre qui donnent ces valeurs non entières.
 :::
 
