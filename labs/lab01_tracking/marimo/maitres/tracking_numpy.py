@@ -519,9 +519,12 @@ def _(fe_poutre, go, mo, np, passages_a_zero, t_poutre, y_poutre):
     fig_z.add_trace(go.Scatter(x=_z, y=np.zeros_like(_z), mode="markers", name="passages à zéro", marker=dict(color="rgb(245,70,58)", size=8, symbol="x")))
     fig_z.update_layout(xaxis_title="Temps (s)", yaxis_title="Déplacement (pixels)", plot_bgcolor="rgba(0,0,0,0)", width=850, height=300, legend=dict(x=0, y=1))
     fig_sp = go.Figure()
-    fig_sp.add_trace(go.Scatter(x=_f, y=_spectre, mode="lines", line=dict(color="rgb(23,15,48)")))
+    # y est centré : la composante continue (f = 0) est quasi nulle et écraserait l'échelle log, on l'omet
+    _max = _spectre[1:].max()
+    fig_sp.add_trace(go.Scatter(x=_f[1:], y=_spectre[1:], mode="lines", line=dict(color="rgb(23,15,48)")))
     fig_sp.update_layout(
         title="Spectre de y(t) (fourni)", xaxis_title="Fréquence (Hz)", yaxis_title="Amplitude", yaxis_type="log",
+        yaxis_range=[np.log10(_max) - 4, np.log10(_max) + 0.3],
         plot_bgcolor="rgba(0,0,0,0)", width=850, height=300,
     )
     mo.md(f"""
@@ -695,8 +698,12 @@ def _(mo):
     2. **Échantillonnage.** Le mode 2 ($f_2 \approx 25{,}1$ Hz) exige $f_e > 50{,}1$ Hz : il est replié **dès le pas 2**
        ($f_e = 30$ Hz, pic apparent à $|25{,}1 - 30| \approx 4{,}9$ Hz, tout près de $f_1$ !). Le mode 1 exige $f_e > 8$ Hz,
        soit un pas $\le 7$ : au pas 8 ($f_e = 7{,}5$ Hz) on mesure $\approx 3{,}48$ Hz (attendu $|4 - 7{,}5| = 3{,}5$ Hz),
-       au pas 10 ($f_e = 6$ Hz) $\approx 2{,}00$ Hz (attendu $|4 - 6| = 2$ Hz). Le résultat replié est **précis mais faux** :
-       rien dans le signal n'indique le problème, il faut connaître l'ordre de grandeur de $f$ à l'avance.
+       au pas 10 ($f_e = 6$ Hz) $\approx 2{,}00$ Hz (attendu $|4 - 6| = 2$ Hz).
+       Au pas 10, deux images sont séparées de $1/6$ s, soit $2/3$ de période de la lame : la phase avance de 240° par image,
+       ce qui revient à **reculer** de 120°. Le motif se répète donc toutes les 3 images (une crête, deux points bas),
+       soit toutes les 0,5 s : on voit une oscillation à 2 Hz. Le résultat replié est **précis mais faux** :
+       les passages à zéro sont parfaitement réguliers et $u(f)$ est petit, rien dans le signal n'indique le problème ;
+       il faut connaître l'ordre de grandeur de $f$ à l'avance.
     3. **Précision de la fréquence.** $u(f_1) \approx 0{,}005$ Hz au pas 1, $0{,}007$ Hz au pas 2, $0{,}017$ Hz au pas 4 :
        l'incertitude augmente avec l'intervalle entre images, car chaque passage à zéro est obtenu par interpolation linéaire
        entre deux images de plus en plus éloignées (erreur de courbure et bruit amplifiés). La résolution du spectre
