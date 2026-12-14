@@ -961,8 +961,8 @@ def _(mo):
 
     **Énergie.** On somme les carrés de ces écarts :
 
-    $$\Pi_{\text{eq}} = \frac{1}{2}\sum_{a\ \text{intérieur}} \big|\boldsymbol{f}_a\big|^2
-    + \frac{1}{2}\sum_{a\ \text{bord}} \big|L\,\bar{\boldsymbol{t}}_a^{-} - L\,\bar{\boldsymbol{t}}_a^{+}\big|^2
+    $$\Pi_{\text{eq}} = \frac{1}{2}\sum_{a\ \text{intérieur}} \big|\boldsymbol{f}_a\big|^2 +
+    \frac{1}{2}\sum_{a\ \text{bord}} \big|L\,\bar{\boldsymbol{t}}_a^{-} - L\,\bar{\boldsymbol{t}}_a^{+}\big|^2
     = \frac{1}{2}\,\boldsymbol{U}^{\mathsf T}\boldsymbol{K}_{\text{eq}}\,\boldsymbol{U},$$
 
     les forces étant divisées par la moyenne de la diagonale de $\boldsymbol{K}_{\text{el}}$, pour que $\alpha_{\text{eq}}$
@@ -2476,8 +2476,8 @@ def _(mo):
 
     On minimise, en variables adimensionnées $E = E_0\,e$ et $\nu = \nu_0 + \delta\nu\, s$ (comme en partie 12),
 
-    $$J(e, s) = \frac{n_{\text{pix}}}{2}\,\frac{\Pi_{\text{img}}\big(\boldsymbol u^*(\nu)\big) - \Pi_{\text{ref}}}{\Pi_{\text{ref}}}
-    + \frac12\left(\frac{E\,W_1(\nu)}{W_{\text{ext}}} - 1\right)^2 ,$$
+    $$J(e, s) = \frac{n_{\text{pix}}}{2}\,\frac{\Pi_{\text{img}}\big(\boldsymbol u^*(\nu)\big) - \Pi_{\text{ref}}}{\Pi_{\text{ref}}} +
+    \frac12\left(\frac{E\,W_1(\nu)}{W_{\text{ext}}} - 1\right)^2 ,$$
 
     avec **votre** `descente_gradient` (TODO 5). Le premier terme est un $\chi^2$ : une unité de $J$ correspond à peu près à un écart-type.
     Le gradient demande $\mathrm d\boldsymbol u^*/\mathrm d\nu$ : comme en partie 12, on dérive la condition d'optimalité
@@ -2490,7 +2490,7 @@ def _(mo):
     soit une seule résolution linéaire de plus par itération, avec la tangente de Newton. Quelques itérations suffisent.
 
     **Vérification croisée.** On recale aussi, sur le champ final, la solution de Kirsch et un mouvement de corps rigide
-    au sens des moindres carrés sur tous les pixels (linéaire en $1/E$, $t_x$, $t_y$, $\omega$ pour $\nu$ fixé) :
+    au sens des moindres carrés sur le domaine maillé (linéaire en $1/E$, $t_x$, $t_y$, $\omega$ pour $\nu$ fixé) :
     les deux identifications doivent concorder.
 
     **Un maillage qui épouse le trou.** Les images sont, comme pour l'éprouvette lisse, rendues avec Blender : une plaque mouchetée
@@ -2676,6 +2676,7 @@ def _(
     PolyCollection,
     descente_gradient,
     ecart_equilibre,
+    io,
     maillage_o,
     mo,
     newton,
@@ -2930,7 +2931,7 @@ def _(
 
     def _carte_trou(ax, valeurs, cmap, vmin, vmax):
         """valeurs : tableau aux centres des sous-cellules (même ordre que _polys)."""
-        _col = PolyCollection(_polys, array=valeurs, cmap=cmap, edgecolors="face", linewidths=0.2)
+        _col = PolyCollection(_polys, array=valeurs, cmap=cmap, edgecolors="face", linewidths=0.3, antialiased=False)
         _col.set_clim(vmin, vmax)
         ax.add_collection(_col)
         _p.tracer_maillage(ax, couleur=(0, 0, 0, 0.12), lw=0.12)  # arêtes discrètes : on devine le maillage sans masquer la carte
@@ -3022,12 +3023,20 @@ def _(
     _b2.legend(fontsize=8)
     _b2.grid(alpha=0.3)
     _fig2.subplots_adjust(left=0.03, right=0.98, bottom=0.14, top=0.9, wspace=0.3)
+
+    def _en_png(fig, dpi=110):
+        """Figure -> image PNG à résolution fixée : avec des dizaines de milliers de sous-cellules et le mouchetis,
+        l'affichage par défaut (haute résolution) dépasserait la taille maximale d'une sortie marimo."""
+        _tampon = io.BytesIO()
+        fig.savefig(_tampon, format="png", dpi=dpi)
+        plt.close(fig)
+        return mo.image(_tampon.getvalue(), width="100%")
     _kmax = float(np.mean(_sttg[_bord & (np.abs(np.cos(_tg)) < 0.1)] / _S))
 
     mo.vstack(
         [
             mo.hstack([contrainte_trou, bruit_trou], justify="start", gap=2),
-            _fig,
+            _en_png(_fig),
             mo.md(
                 f"Identification par descente de gradient : **E = {E_trou:.1f} GPa, ν = {nu_trou:.3f}** "
                 f"(valeurs vraies : {_E_vrai:g} GPa et {_nu_vrai} ; recalage de Kirsch sur le même champ : "
@@ -3042,7 +3051,7 @@ def _(
             Avec le maillage qui épouse le trou, ce champ est connu jusqu'au bord
             libre, là où la contrainte est maximale et où une rupture s'amorcerait : on lit directement le facteur de concentration de contrainte.
             """),
-            _fig2,
+            _en_png(_fig2),
             mo.md(f"Au bord du trou, perpendiculairement à la traction ($\\theta = \\pm 90°$) : "
                   f"$\\sigma_{{\\theta\\theta}} / S \\approx$ **{_kmax:.2f}** (Kirsch : 3 au bord, "
                   f"{(1 + _a**2 / _rm**2) / 2 + (1 + 3 * _a**4 / _rm**4) / 2:.2f} à cette distance du centre)."),
