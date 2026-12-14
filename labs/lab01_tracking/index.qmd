@@ -329,6 +329,8 @@ $$ {#eq-incertitude-g}
 Huygens sait que le pendule simple n'est pas exactement isochrone. En 1659, il cherche la courbe sur laquelle une masse
 oscillerait avec une période rigoureusement indépendante de l'amplitude (la **tautochrone**), et trouve la cycloïde.
 
+![Propriété tautochrone de la cycloïde : quatre billes lâchées sans vitesse à des hauteurs différentes atteignent le bas au même instant, et oscillent ensuite avec la même période.](Resources/figures/tautochrone.svg){width=70% fig-align="center"}
+
 Pour l'imposer à la masse, il démontre que l'extrémité d'un fil qui s'enroule sur une cycloïde décrit une cycloïde identique :
 c'est la naissance de la théorie des **développées**. Il publie le tout en 1673 dans l'*Horologium oscillatorium*,
 avec la formule $T = 2\pi\sqrt{L/g}$ et la théorie du pendule pesant. C'est l'un des grands traités de mécanique
