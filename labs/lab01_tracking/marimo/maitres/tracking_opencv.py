@@ -994,5 +994,50 @@ def _(mo):
     return
 
 
+# >>> SOLUTION
+@app.cell(hide_code=True)
+def _(mo):
+    mo.callout(mo.md(r"""
+    ### Réponses attendues
+
+    *Valeurs obtenues avec le corrigé (fil $L$ = 0,4 m, période théorique $2\pi\sqrt{L/g}$ = 1,26875 s, 240 images à 60 images/s).*
+
+    1. **Taille du motif.** Trop grand, le motif contient surtout du **fond immobile** (et un bout de joue) : la corrélation
+       reste bonne quand la masse se décale un peu, le rectangle « traîne » ou reste accroché au décor. Trop petit, il
+       ne contient qu'une zone presque uniforme de laiton : plusieurs positions donnent le même score, le suivi saute,
+       par exemple vers les joues de même couleur. Le bon motif englobe la masse avec un peu de marge.
+    2. **Score.** Il baisse quand la masse passe en bas (vitesse maximale : **flou de bougé**) et quand elle approche des
+       joues (le fond autour du motif change). L'éclairage et les reflets changent aussi avec la position. Le score est
+       maximal aux extrêmes, où la masse est presque immobile, dans un environnement proche de celui de la première image.
+    3. **Résolution.** $u(T) \approx 0{,}24$ ms, contre ≈ 16,7 ms entre deux images, et une résolution FFT de
+       $\Delta f = 1/4\text{ s} = 0{,}25$ Hz (soit ≈ 0,4 s sur la période !). L'ajustement exploite **toutes** les images
+       à la fois : chaque point apporte un peu d'information sur la phase, et l'incertitude décroît en $N^{-3/2}$.
+    4. **Durée analysée.** Vidéo 4 : $u(T)$ = 0,54 ms (100 %) et 1,55 ms (50 %), rapport 2,9 ≈ $2^{3/2}$ = 2,8. La période
+       passe de 1,2680 à 1,2651 s, à ≈ 2 $u(T)$ : l'accord est limite, car le modèle sans amortissement n'est pas exact et le
+       biais dépend de la fenêtre analysée.
+    5. **Résidus.** Non : ils forment une oscillation régulière dont l'enveloppe grandit aux deux bouts de l'enregistrement.
+       C'est l'**amortissement** (l'amplitude décroît, le modèle à amplitude constante est trop petit au début et trop
+       grand à la fin), auquel s'ajoute, aux grandes amplitudes, la petite distorsion entre $x$ et $s$ (harmonique $3f$).
+    6. **Dégradation** (vidéo 1). RMSE ≈ 3,0 px ; $u(T)$ = 0,24 ms. Une image sur 5 : $u(T)$ = 0,55 ms (≈ $\sqrt5$ fois plus,
+       car $N$ est divisé par 5 mais l'intervalle de temps couvert reste le même). Définition / 4 : RMSE ≈ 0,8 px réduit
+       (≈ 3,2 px d'origine, inchangé) et $u(T)$ = 0,33 ms. Les deux : 0,73 ms. Le RMSE est dominé par l'écart au modèle
+       (amortissement), pas par la quantification : réduire la définition coûte peu.
+    7. **Isochronisme.** Les quatre périodes (1,26809 ; 1,26806 ; 1,26807 ; 1,26799 s) diffèrent d'au plus 0,1 ms, moins que
+       leurs barres ($u$ = 0,24 à 0,54 ms). Un pendule simple de même longueur aux mêmes amplitudes (≈ 11°, 25°, 42°, 81°)
+       serait plus lent de 2,8 ms, 15 ms, 44 ms et 178 ms. Le pendule cycloïdal est isochrone à la précision de la mesure.
+    8. **Écart à la théorie.** $T_\text{mes} - T_\text{th} \approx -0{,}7$ ms ≈ $-3\,u(T)$ : significatif. L'explication
+       principale est le **modèle sans amortissement** : avec un taux d'amortissement de 0,4 %, l'ajustement à amplitude
+       constante biaise la période d'environ −0,05 %, soit −0,67 ms. Autres causes possibles : erreur sur $L$, valeur de $g$,
+       fréquence d'images réelle de la caméra. Toutes sont **systématiques** (elles ne diminuent pas en moyennant) ; seul le
+       bruit de pointé est aléatoire, et c'est lui que décrit $u(T)$.
+    9. **Mesure de g.** $u(g)/g = \sqrt{(u_L/L)^2 + (2u_T/T)^2}$, avec $u_L/L$ = 1/400 = 0,25 % et $2u_T/T$ ≈ 0,04 % :
+       la **longueur** domine largement. On trouve $g \approx 9{,}82 \pm 0{,}02$ m/s² ; l'écart à 9,81 m/s² est le biais
+       d'amortissement de la question 8 (×2 sur $g$).
+    """), kind="success")
+    return
+
+
+# <<< SOLUTION
+
 if __name__ == "__main__":
     app.run()

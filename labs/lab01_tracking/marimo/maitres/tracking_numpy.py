@@ -680,6 +680,45 @@ def _(mo):
     return
 
 
+# >>> SOLUTION
+@app.cell(hide_code=True)
+def _(mo):
+    mo.callout(mo.md(r"""
+    ### Réponses attendues (partie A)
+
+    *Valeurs obtenues avec le corrigé, vidéo d'origine (60 images/s, 6 s), sauf mention contraire.*
+
+    1. **Modes.** Le spectre montre $f_1 \approx 4{,}00$ Hz et $f_2 \approx 25{,}1$ Hz, soit un rapport $\approx 6{,}27$,
+       celui d'une poutre encastrée-libre ($(\beta_2 L/\beta_1 L)^2 = (4{,}694/1{,}875)^2$). Vers $0{,}78\,L$, la colonne
+       observée est sur le **nœud** du mode 2 : la déformée de ce mode y est nulle, la lame n'y bouge qu'au rythme du mode 1,
+       et le pic à 25 Hz disparaît. Inversement, observer au nœud est un moyen de « filtrer » un mode.
+    2. **Échantillonnage.** Le mode 2 ($f_2 \approx 25{,}1$ Hz) exige $f_e > 50{,}1$ Hz : il est replié **dès le pas 2**
+       ($f_e = 30$ Hz, pic apparent à $|25{,}1 - 30| \approx 4{,}9$ Hz, tout près de $f_1$ !). Le mode 1 exige $f_e > 8$ Hz,
+       soit un pas $\le 7$ : au pas 8 ($f_e = 7{,}5$ Hz) on mesure $\approx 3{,}48$ Hz (attendu $|4 - 7{,}5| = 3{,}5$ Hz),
+       au pas 10 ($f_e = 6$ Hz) $\approx 2{,}00$ Hz (attendu $|4 - 6| = 2$ Hz). Le résultat replié est **précis mais faux** :
+       rien dans le signal n'indique le problème, il faut connaître l'ordre de grandeur de $f$ à l'avance.
+    3. **Précision de la fréquence.** $u(f_1) \approx 0{,}005$ Hz au pas 1, $0{,}007$ Hz au pas 2, $0{,}017$ Hz au pas 4 :
+       l'incertitude augmente avec l'intervalle entre images, car chaque passage à zéro est obtenu par interpolation linéaire
+       entre deux images de plus en plus éloignées (erreur de courbure et bruit amplifiés). La résolution du spectre
+       $\Delta f = 1/T_\text{enr} \approx 0{,}17$ Hz ne dépend que de la durée enregistrée ; les passages à zéro, eux, sont
+       datés **entre** les images, et on moyenne une vingtaine de périodes ($u = s_T/\sqrt{n}$) : on gagne un facteur ≈ 30.
+    4. **Budget.** Contributions relatives à $u(EI)/EI \approx 1{,}1\,\%$ : longueur $3\,u(L)/L = 1{,}0\,\%$ (dominante, à cause
+       du $L^3$), masse $u(m)/m = 0{,}44\,\%$, fréquence $2\,u(f)/f = 0{,}25\,\%$. Pour que la fréquence domine, il faudrait
+       $u(L) < 0{,}25$ mm (et $u(m) < 0{,}06$ g). Pour $k = 3EI/L^3 = (2\pi f_1)^2 \cdot 3m/(\beta_1 L)^4$, la longueur
+       **disparaît** : $u(k)/k = \sqrt{(2u_f/f)^2 + (u_m/m)^2} \approx 0{,}5\,\%$. Une raideur vue du bout se mesure bien
+       mieux qu'une propriété du matériau.
+    5. **Suivi de santé.** On compare deux mesures de $f_1$ (avant / après) : l'écart de fréquence a une incertitude
+       $\sqrt 2\,u(f)$ et on le juge significatif au-delà de $2\sqrt2\,u(f)$, d'où une perte de raideur détectable
+       $\Delta k/k = 2\,\Delta f/f \approx 4\sqrt2\,u(f)/f \approx 0{,}7\,\%$ au pas 1, et $\approx 2{,}4\,\%$ au pas 4.
+       Ici $L$ et $m$ n'interviennent pas : seule compte la **répétabilité** de $f$. Pour 0,1 %, il faut diviser $u(f)$ par 7 :
+       enregistrer beaucoup plus longtemps ($u \propto 1/\sqrt{n}$, soit ≈ 50 fois plus de périodes, ou mieux un
+       ajustement global qui varie en $N^{-3/2}$), une caméra plus rapide ou mieux résolue, ou un accéléromètre.
+    """), kind="success")
+    return
+
+
+# <<< SOLUTION
+
 @app.cell(column=1, hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -1160,6 +1199,44 @@ def _(mo):
     return
 
 
+# >>> SOLUTION
+@app.cell(hide_code=True)
+def _(mo):
+    mo.callout(mo.md(r"""
+    ### Réponses attendues (partie B)
+
+    *Valeurs obtenues avec le corrigé ; $L = 0{,}25$ m, 1 pixel = 0,67 mm (vidéo 1) ou 1,29 mm (vidéos 2 et 3).*
+
+    1. **Masque.** Le masque laisse de côté le **reflet** (presque blanc, peu saturé) et une partie de l'**ombre** (trop sombre) :
+       le barycentre est décalé vers la partie bien éclairée de la boule. Si la même partie manque sur toutes les images,
+       ce décalage est **constant** : il s'ajoute à toutes les positions et disparaît dans la période (passages par la
+       position moyenne) comme dans l'amplitude (demi crête-à-crête). Seule la partie variable du décalage (l'éclairage
+       change un peu quand la boule se déplace) crée une erreur.
+    2. **Résolution sub-pixel.** La boule couvre ≈ 2 100 pixels dans la vidéo 1 (≈ 600 dans la vidéo 3, filmée de plus loin).
+       Pixel : 0,67 mm ; $\sigma_q = \Delta x/\sqrt{12} \approx 0{,}19$ mm. L'étude de sensibilité montre que le barycentre
+       fait **environ 3 fois mieux** que $\sigma_q$ (≈ 0,1 pixel) : les erreurs d'arrondi des nombreux pixels du bord se
+       compensent en moyenne. Au facteur 4 : pixel 2,7 mm, $\sigma_q \approx 0{,}77$ mm, écart mesuré ≈ 0,16 mm, et la boule
+       ne couvre plus que ≈ 130 pixels.
+    3. **Amplitude.** $\theta_0 = \arcsin(A/L)$, donc $\delta\theta_0 = \delta A/(L\cos\theta_0)$. Une erreur d'un pixel donne
+       ≈ 0,16° pour la vidéo 1, mais ≈ 0,76° pour la vidéo 3 (pixel plus gros **et** $\cos\theta_0$ petit). Une erreur
+       d'étalonnage de 1 % donne $\delta\theta_0 = 0{,}01\tan\theta_0$ : 0,15° à 15°, 1,4° à 67°. Aux grandes amplitudes,
+       c'est l'**étalonnage** qui limite la connaissance de $\theta_0$.
+    4. **Isochronisme.** $T$ passe de 1,0040 s (θ₀ ≈ 15°) à 1,037 s (45°) puis 1,093 s (67°), en accord avec la formule
+       exacte. L'écart (≈ 90 ms, soit 9 %) est des centaines de fois plus grand que $u(T)$ (0,1 à 2 ms). Galilée ne pouvait
+       pas le voir aux petites amplitudes (0,4 % entre 0 et 15°, quelques ms par période, bien moins que la précision
+       d'un pouls), mais à 60–70° deux pendules lâchés ensemble se déphasent visiblement en une dizaine d'oscillations.
+    5. **Robustesse.** Vidéo 3 : $\theta_0$ = 67,2° (facteur 1), 67,3° (4), 67,7° (8), 67,0° (12), 65,4° (16) ; la période
+       reste à 1,0934 ± 0,003 s jusqu'au facteur 16. L'amplitude se dégrade au-delà du facteur 8 : elle repose sur les
+       **extrêmes**, sensibles à l'erreur de position (et au masque qui s'appauvrit quand les pixels du bord sont mélangés au
+       fond). La période repose sur les **instants** de passage à la position moyenne, où la boule va le plus vite : une erreur
+       de position $\delta x$ y devient une erreur de temps $\delta x/v_\text{max}$, minuscule, et elle se moyenne sur
+       toutes les périodes.
+    """), kind="success")
+    return
+
+
+# <<< SOLUTION
+
 @app.cell(column=2, hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -1223,6 +1300,23 @@ def _(barycentre, go, infos_pendule, masque_rouge, mo, np, pas_t, reduire_video,
     mo.vstack([fig_res, mo.md(f"Images où la boule est perdue (facteur : nombre) : {_pertes or 'aucune'}.")])
     return
 
+
+# >>> SOLUTION
+@app.cell(hide_code=True)
+def _(mo):
+    mo.callout(mo.md(r"""
+    ### Réponses attendues (étude de sensibilité)
+
+    L'écart à la référence vaut ≈ 0,06 mm (facteur 2), 0,16 mm (4), 0,36 mm (6), 0,50 mm (8), 0,74 mm (12), 0,95 mm (16).
+    Au-delà du facteur 4, il est **proportionnel à la taille du pixel** : écart ≈ $0{,}3\,\sigma_q$ ≈ $0{,}1\,\Delta x$
+    (droite parallèle à celle de $\sigma_q$, trois fois plus bas). Le barycentre fait mieux que $\sigma_q$ car il moyenne les
+    arrondis de nombreux pixels. La boule n'est jamais perdue jusqu'au facteur 16 (≈ 8 pixels seulement) ; l'écart reste
+    ≈ 1 mm, soit 1,5 % de l'amplitude : la mesure de **période** reste utilisable, celle de l'**amplitude** devient grossière.
+    """), kind="success")
+    return
+
+
+# <<< SOLUTION
 
 if __name__ == "__main__":
     app.run()
