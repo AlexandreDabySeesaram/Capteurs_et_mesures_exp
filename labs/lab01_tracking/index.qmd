@@ -193,6 +193,11 @@ $$ {#eq-passage-zero}
 Deux passages montants successifs sont séparés d'une période. Avec $n$ périodes d'écart-type $s_T$,
 l'incertitude sur leur moyenne vaut $u(T) = s_T / \sqrt{n}$.
 
+Dans tout le sujet, $u(x)$ désigne l'**incertitude-type** sur la grandeur $x$ (notation du GUM) : c'est un **écart-type**,
+qui mesure la dispersion des valeurs qu'on pourrait raisonnablement attribuer à $x$. Ce n'est ni une erreur maximale
+($\pm\Delta x$), ni une variation de $x$ : environ 68 % des cas tombent dans $x \pm u(x)$, et 95 % dans $x \pm 2u(x)$
+pour une loi normale.
+
 **Remonter à la raideur.** En inversant @eq-mode1, on obtient la raideur à partir de la fréquence :
 
 $$
