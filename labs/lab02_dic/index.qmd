@@ -276,14 +276,14 @@ traitent les images réelles de l'essai (fichier `.npz` fourni par l'enseignant)
 2. **Énergies** (~30 min) : énergie image (TODO 1) et énergie de régularisation élastique (TODO 2) écrites avec SymPy ; résidu et tangente en sont déduits automatiquement.
 3. **Corrélation** (~15 min) : Newton avec recherche linéaire sur toute la séquence d'images, analyse des champs mesurés.
 4. **Post-traitement et identification** (~35 min) : déformations moyennes (TODO 3), fonction coût (TODO 4) et descente de gradient (TODO 5).
-5. **Incertitudes** (~25 min) : sensibilités symboliques, budget d'incertitude, influence de $\alpha$ et $h$ sur le module identifié, puis cas d'une fissure que la cinématique continue ne peut pas capter.
+5. **Incertitudes** (~25 min) : sensibilités symboliques, budget d'incertitude, influence de $\alpha$ et $h$ sur le module identifié, exploitation du champ éléments finis (résidu image, incertitude de mesure tirée de la matrice tangente, équilibre section par section), puis cas d'une fissure que la cinématique continue ne peut pas capter.
 6. **Bonus : plaque trouée** : identification de $\nu$ sur un champ hétérogène, comparé à la solution de Kirsch.
 
 Dans le notebook, les cellules marquées **TODO** sont à compléter ; des indices et des vérifications automatiques vous guident.
 
 ## Rendu
 
-Enregistrez votre travail avec `Ctrl/Cmd + S`, puis téléchargez le notebook (menu ☰ → *Export…* → *Python* → *Export notebook source*).
+Enregistrez votre travail avec `Ctrl/Cmd + S`, puis téléchargez le notebook (menu {{< iconify fa6-solid:bars >}} → *Export…* → *Python* → *Export notebook source*).
 Renommez le fichier `NOM_Prenom_TP2.py` et déposez-le à l'endroit indiqué par votre enseignant.
 Indiquez dans votre rendu les valeurs de $E$ et de $\nu$ avec leur incertitude élargie, et la source d'incertitude dominante.
 

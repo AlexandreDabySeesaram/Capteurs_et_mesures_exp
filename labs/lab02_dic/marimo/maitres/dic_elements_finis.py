@@ -54,12 +54,12 @@ def _(mo):
 
     /// admonition | Comment travailler dans ce notebook
     * Ce notebook tourne **entièrement dans votre navigateur** : rien à installer.
-    * Les cellules marquées **TODO** sont à compléter. Cliquez sur « 💡 Indice » pour obtenir de l'aide ;
+    * Les cellules marquées **TODO** sont à compléter. Cliquez sur « ::fa6-solid:lightbulb:: Indice » pour obtenir de l'aide ;
       des vérifications automatiques valident vos résultats au fur et à mesure.
     * Le notebook est *réactif* : quand vous modifiez une cellule et l'exécutez (`Ctrl/Cmd + Entrée`),
       toutes les cellules qui en dépendent sont ré-exécutées automatiquement.
     * Votre code est conservé dans le navigateur, mais pensez à **télécharger votre notebook**
-      (enregistrez avec `Ctrl/Cmd + S`, puis menu ☰ en haut à droite → *Export…* → *Python* → *Export notebook source*) pour le rendre.
+      (enregistrez avec `Ctrl/Cmd + S`, puis menu ::fa6-solid:bars:: en haut à droite → *Export…* → *Python* → *Export notebook source*) pour le rendre.
     ///
 
     ### Déroulé
@@ -73,6 +73,8 @@ def _(mo):
     | 10 | Déformations moyennes | **TODO 3** |
     | 11 | Identification de $(E, \nu)$ par descente de gradient | **TODO 4 et 5** |
     | 12 | Sensibilités et budget d'incertitude | analyser |
+    | 13 et 14 | Analyse ; exploitation du champ éléments finis (résidu, incertitude, équilibre) | analyser |
+    | 15 et 16 | Une fissure ; bonus : plaque trouée | analyser |
     """)
     return
 
@@ -303,7 +305,7 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "📘 Rappel : de l'énergie au résidu R et à la tangente K (Newton-Raphson), et pourquoi il faut le gradient de l'image": mo.md(
+            "::fa6-solid:book:: Rappel : de l'énergie au résidu R et à la tangente K (Newton-Raphson), et pourquoi il faut le gradient de l'image": mo.md(
                 r"""
                 **Condition de minimum.** Après discrétisation, $\Pi$ est une fonction des $n$ inconnues nodales
                 $\boldsymbol{U} = (U_1, \dots, U_n)$. En un minimum, toutes les dérivées partielles s'annulent : on définit le **résidu**
@@ -653,7 +655,7 @@ def _(sp):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice": mo.md(
+            "::fa6-solid:lightbulb:: Indice": mo.md(
                 r"""
                 `I_t` s'utilise comme une fonction : `I_t(phi_x, phi_y)`. Pour le facteur 1/2, utilisez
                 `sp.Rational(1, 2)` (un `0.5` flottant fonctionnerait aussi, mais l'affichage serait moins lisible).
@@ -690,12 +692,12 @@ def _(I0_s, It_s, Itx_s, Ity_s, K_img, N_s, R_img, U_e, abstraire, mo, psi_img, 
     def _verifier():
         _psi = abstraire(psi_img)
         if sp.simplify(_psi - (I0_s - It_s) ** 2 / 2) != 0:
-            return mo.callout(mo.md(f"❌ Après remplacement de $I_t(\\dots)$ par sa valeur, on attend $\\frac12(I_0-I_t)^2$, on obtient ${sp.latex(_psi)}$."), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: Après remplacement de $I_t(\\dots)$ par sa valeur, on attend $\\frac12(I_0-I_t)^2$, on obtient ${sp.latex(_psi)}$."), kind="danger")
         if sp.simplify(R_img[0] + N_s[0] * Itx_s * (I0_s - It_s)) != 0 or sp.simplify(K_img[0][1] - N_s[0] ** 2 * Itx_s * Ity_s) != 0:
-            return mo.callout(mo.md("❌ L'énergie n'a pas la bonne dépendance en $\\varphi$ : vérifiez les arguments de `I_t`."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:xmark:: L'énergie n'a pas la bonne dépendance en $\\varphi$ : vérifiez les arguments de `I_t`."), kind="danger")
         return mo.callout(
             mo.md(
-                f"✅ $\\psi_{{\\text{{img}}}} = {sp.latex(psi_img)}$\n\n"
+                f"::fa6-solid:check:: $\\psi_{{\\text{{img}}}} = {sp.latex(psi_img)}$\n\n"
                 "**Ce que fait SymPy, étape par étape** (pour l'inconnue $U_0 = u_{x,1}$) :\n\n"
                 f"1. dérivée de la fonction composée, `sp.diff(psi_img, U0)` : ${sp.latex(sp.diff(psi_img, U_e[0]))}$\n"
                 f"2. on remplace $I_t(\\varphi)$, $I_{{t,x}}(\\varphi)$, $I_{{t,y}}(\\varphi)$ par leurs valeurs aux pixels (`abstraire`) : "
@@ -753,7 +755,7 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice": mo.md(
+            "::fa6-solid:lightbulb:: Indice": mo.md(
                 r"""
                 Pour une matrice SymPy `A` : transposée `A.T`, trace `A.trace()`. Pour une matrice symétrique,
                 $\boldsymbol{\varepsilon}:\boldsymbol{\varepsilon} = \operatorname{tr}(\boldsymbol{\varepsilon}\,\boldsymbol{\varepsilon})$,
@@ -794,15 +796,15 @@ def _(mo, psi_elastique_lineaire, sp):
         try:
             _psi = psi_elastique_lineaire(sp.Matrix([[_a, _b], [_c, _d]]), _l, _m)
         except Exception as _err:
-            return mo.callout(mo.md(f"❌ `psi_elastique_lineaire` a levé une erreur : `{_err!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `psi_elastique_lineaire` a levé une erreur : `{_err!r}`"), kind="danger")
         if _psi is None:
             return mo.callout(mo.md("**TODO 2** pas encore complété."), kind="warn")
         _attendu = _l / 2 * (_a + _d) ** 2 + _m * (_a**2 + _d**2 + (_b + _c) ** 2 / 2)
         if sp.expand(_psi - _attendu) != 0:
-            return mo.callout(mo.md(f"❌ Pour $H = \\begin{{pmatrix}} a & b \\\\ c & d\\end{{pmatrix}}$, on obtient ${sp.latex(sp.expand(_psi))}$."), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: Pour $H = \\begin{{pmatrix}} a & b \\\\ c & d\\end{{pmatrix}}$, on obtient ${sp.latex(sp.expand(_psi))}$."), kind="danger")
         return mo.callout(
             mo.md(
-                f"✅ $\\psi_{{\\text{{reg}}}} = {sp.latex(sp.expand(_psi))}$. "
+                f"::fa6-solid:check:: $\\psi_{{\\text{{reg}}}} = {sp.latex(sp.expand(_psi))}$. "
                 f"Une rotation infinitésimale ($b = -c$, $a = d = 0$) ne coûte rien : $\\psi = {sp.latex(_psi.subs({_a: 0, _d: 0, _b: -_c}))}$."
             ),
             kind="success",
@@ -1040,12 +1042,12 @@ def _(
         _vp = _d @ (_K @ _d)
         if _ecart < 2e-2 and _sym < 1e-8 and _vp > 0:
             return mo.callout(
-                mo.md(f"✅ Résidu cohérent avec l'énergie : dérivée directionnelle {_df:.5g} (différences finies) contre "
+                mo.md(f"::fa6-solid:check:: Résidu cohérent avec l'énergie : dérivée directionnelle {_df:.5g} (différences finies) contre "
                       f"{_R @ _d:.5g} (résidu), écart relatif {_ecart:.1e}. Tangente symétrique et positive."),
                 kind="success",
             )
         return mo.callout(
-            mo.md(f"❌ Différences finies {_df:.5g} contre résidu {_R @ _d:.5g} (écart relatif {_ecart:.1e}), "
+            mo.md(f"::fa6-solid:xmark:: Différences finies {_df:.5g} contre résidu {_R @ _d:.5g} (écart relatif {_ecart:.1e}), "
                   f"asymétrie de K : {_sym:.1e}, dᵀKd = {_vp:.3g}. Revoyez les TODO 1 et 2."),
             kind="danger",
         )
@@ -1413,13 +1415,13 @@ def _(deformations_moyennes, mo, np):
         try:
             _exx, _eyy = deformations_moyennes(*_H)
         except Exception as _err:
-            return mo.callout(mo.md(f"❌ `deformations_moyennes` a levé une erreur : `{_err!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `deformations_moyennes` a levé une erreur : `{_err!r}`"), kind="danger")
         if _exx is None or _eyy is None:
             return mo.callout(mo.md("**TODO 3** pas encore complété."), kind="warn")
         if abs(float(_exx) - 0.2) < 1e-9 and abs(float(_eyy) + 0.1) < 1e-9:
-            return mo.callout(mo.md("✅ Pour un étirement de 1,2 × 0,9 suivi d'une rotation de 10°, on retrouve bien $\\varepsilon_{xx} = 0{,}2$ et $\\varepsilon_{yy} = -0{,}1$."), kind="success")
+            return mo.callout(mo.md("::fa6-solid:check:: Pour un étirement de 1,2 × 0,9 suivi d'une rotation de 10°, on retrouve bien $\\varepsilon_{xx} = 0{,}2$ et $\\varepsilon_{yy} = -0{,}1$."), kind="success")
         return mo.callout(
-            mo.md(f"❌ Étirement 1,2 × 0,9 puis rotation de 10° : attendu (0,2 ; −0,1), obtenu ({float(_exx):.4f} ; {float(_eyy):.4f})."),
+            mo.md(f"::fa6-solid:xmark:: Étirement 1,2 × 0,9 puis rotation de 10° : attendu (0,2 ; −0,1), obtenu ({float(_exx):.4f} ; {float(_eyy):.4f})."),
             kind="danger",
         )
 
@@ -1490,13 +1492,13 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice TODO 4": mo.md(
+            "::fa6-solid:lightbulb:: Indice TODO 4": mo.md(
                 r"""
                 C'est une simple expression : `(E * exx - F / S)**2 / (2 * sig_ref**2) + ...`.
                 Les arguments sont des symboles SymPy (ou des nombres) : n'utilisez pas de fonction NumPy.
                 """
             ),
-            "💡 Indice TODO 5": mo.md(
+            "::fa6-solid:lightbulb:: Indice TODO 5": mo.md(
                 r"""
                 ```python
                 g = grad(theta)
@@ -1615,7 +1617,7 @@ def _(E_0, J_theta, S0, descente_gradient, eps_xx, eps_yy, essai, forces, grad_t
     if essai["synthetique"]:
         _txt += (f"\n\nValeurs utilisées pour fabriquer les images : $E_{{\\text{{vrai}}}} = {essai['E_vrai']}$ GPa, "
                  f"$\\nu_{{\\text{{vrai}}}} = {essai['nu_vrai']}$ ; écart sur $E$ : {100 * (E_id / essai['E_vrai'] - 1):+.2f} %.")
-    mo.vstack([mo.callout(mo.md(("✅ " if _ok else "❌ La descente n'a pas convergé vers le minimum. ") + _txt), kind="success" if _ok else "danger"), _fig])
+    mo.vstack([mo.callout(mo.md(("::fa6-solid:check:: " if _ok else "::fa6-solid:xmark:: La descente n'a pas convergé vers le minimum. ") + _txt), kind="success" if _ok else "danger"), _fig])
     return E_id, nu_id, theta_opt
 
 
@@ -1857,12 +1859,232 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(mo):
+    mo.md(r"""
+    ---
+    ## 14. Exploiter un champ éléments finis
+
+    La corrélation ne fournit pas un nuage de points isolés : elle fournit un **champ éléments finis** complet, c'est-à-dire
+    des déplacements nodaux $\boldsymbol U$, des fonctions de forme qui en donnent le déplacement et le gradient en **chaque pixel**,
+    un résidu image en chaque pixel et la matrice tangente $\boldsymbol K$ du problème entier. Trois post-traitements en
+    découlent directement ; ils portent sur la dernière image de la séquence.
+
+    ### 14.1 Le résidu image : la mesure se contrôle elle-même
+    À convergence, chaque pixel est expliqué par **une seule** cinématique, partagée par toute la zone d'intérêt.
+    Si cette cinématique est la bonne, le résidu $r = I_0 - I_t(\boldsymbol\varphi(\boldsymbol X))$ ne contient plus que le bruit
+    des images. Le résidu de chaque image est donc un **certificat** de la mesure, sans avoir besoin de connaître la solution.
+    """)
+    return
+
+
+@app.cell
+def _(bruit, essai, mo, np, plt, resultats):
+    _rms = []
+    for _r in resultats:
+        (_It,) = _r["probleme"].interpoler(_r["u"], avec_gradient=False)
+        _rms.append(float(np.sqrt(np.mean((_r["probleme"].I0 - _It) ** 2))))
+    _p, _u = resultats[-1]["probleme"], resultats[-1]["u"]
+    (_It,) = _p.interpoler(_u, avec_gradient=False)
+    residu_final = (_p.I0 - _It).ravel()
+
+    _fig, (_a1, _a2) = plt.subplots(1, 2, figsize=(12, 3.6))
+    _a1.bar(range(1, len(_rms) + 1), _rms, color="#002d72", label="RMS du résidu")
+    if essai["synthetique"]:
+        # la référence synthétique est sans bruit : le résidu attendu est le bruit de l'image courante seul
+        _a1.axhline(bruit.value, color="#e6007e", ls="--", label="bruit ajouté aux images")
+    _a1.set_xlabel("palier k")
+    _a1.set_ylabel("RMS de $I_0 - I_t(\\varphi)$")
+    _a1.set_title("Résidu à convergence, image par image")
+    _a1.legend(fontsize=8)
+    _a1.grid(alpha=0.3)
+    _s = residu_final.std()
+    _a2.hist(residu_final, bins=60, density=True, color="#00a3e0", alpha=0.8, label="résidu, dernière image")
+    _x = np.linspace(residu_final.min(), residu_final.max(), 200)
+    _a2.plot(_x, np.exp(-_x**2 / (2 * _s**2)) / (_s * np.sqrt(2 * np.pi)), "k--", label="loi normale de même écart-type")
+    _a2.set_xlabel("résidu (niveaux de gris)")
+    _a2.set_title("Distribution du résidu")
+    _a2.legend(fontsize=8)
+    _fig.tight_layout()
+    mo.vstack([_fig, mo.md(f"RMS du résidu sur la dernière image : **{_rms[-1]:.4f}**.")])
+    return (residu_final,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### 14.2 L'incertitude de mesure, sans essai supplémentaire
+    Toutes les inconnues nodales sont déterminées **ensemble**, par un seul système $\boldsymbol K\,\delta\boldsymbol U = -\boldsymbol R$.
+    Un bruit d'écart-type $\sigma_r$ sur le résidu image se propage donc linéairement aux déplacements, avec la **matrice de covariance**
+    $$\boldsymbol C_U = \frac{\sigma_r^2}{\langle\|\nabla I_0\|^2\rangle}\;\boldsymbol K^{-1}\,\boldsymbol K_{\text{img}}\,\boldsymbol K^{-1},$$
+    où $\boldsymbol K_{\text{img}}$ est la part image de la tangente (sans régularisation). La diagonale de $\boldsymbol C_U$ donne
+    l'incertitude-type de chaque déplacement nodal ; les termes hors diagonale disent comment les erreurs de nœuds voisins sont
+    **corrélées**. Toute grandeur linéaire en $\boldsymbol U$, $q = \boldsymbol g\cdot\boldsymbol U$ (une déformation moyenne,
+    une contrainte moyenne sur une section…), a alors pour incertitude-type $u(q) = \sqrt{\boldsymbol g^\top \boldsymbol C_U\,\boldsymbol g}$.
+    On estime $\sigma_r$ par le RMS du résidu de la partie 14.1.
+    """)
+    return
+
+
+@app.cell
+def _(mo, np, plt, residu_final, resultats):
+    _p, _u = resultats[-1]["probleme"], resultats[-1]["u"]
+    _a = _p.alpha
+    _, _K = _p.residu_tangente(_u)
+    _p.alpha = 0.0
+    _, _K_img = _p.residu_tangente(_u)  # même calcul sans régularisation : part image de la tangente
+    _p.alpha = _a
+    _Kd = _K.toarray()
+    _A = np.linalg.solve(_Kd, _K_img.toarray())  # K^-1 K_img
+    covariance_U = float(np.mean(residu_final**2)) / _p.norme * np.linalg.solve(_Kd, _A.T).T  # K^-1 K_img K^-1
+    _uU = np.sqrt(np.clip(np.diag(covariance_U), 0, None))
+
+    # déformation moyenne <H_xx> = g . U (moyenne des dérivées des fonctions de forme sur tous les pixels)
+    _g = np.zeros(_p.ndof)
+    for _e in range(len(_p.elems)):
+        _g[_p.dofs[_e, 0::2]] += _p.dNx.sum(0)
+    _g /= _p.I0.size
+    u_eps_dic = float(np.sqrt(_g @ covariance_U @ _g))
+
+    _fig, _axes = plt.subplots(1, 2, figsize=(12, 4.6))
+    _vmax = _uU[_p.utilises].max()
+    for _ax, _comp, _titre in ((_axes[0], 0, "$u(U_x)$ aux nœuds (px)"), (_axes[1], 1, "$u(U_y)$ aux nœuds (px)")):
+        _p.tracer_maillage(_ax, couleur="#cccccc", lw=0.5)
+        _sc = _ax.scatter(_p.noeuds[:, 0], _p.noeuds[:, 1], c=_uU[_comp::2], cmap="magma_r", vmin=0, vmax=_vmax, s=40, edgecolor="k", lw=0.3)
+        _ax.set_aspect("equal")
+        _ax.invert_yaxis()
+        _ax.set_axis_off()
+        _ax.set_title(_titre)
+        plt.colorbar(_sc, ax=_ax, fraction=0.046)
+    _fig.tight_layout()
+    mo.vstack(
+        [
+            _fig,
+            mo.md(
+                f"Incertitude-type des déplacements nodaux : de **{_uU[_p.utilises].min():.4f}** à **{_vmax:.4f}** px "
+                f"(médiane {np.median(_uU[_p.utilises]):.4f} px). "
+                f"Incertitude-type sur la déformation moyenne : $u(\\langle\\varepsilon_{{xx}}\\rangle) =$ **{u_eps_dic:.1e}** : "
+                f"c'est la valeur à reporter dans le curseur $u(\\varepsilon)$ du budget (partie 12.2)."
+            ),
+        ]
+    )
+    return covariance_U, u_eps_dic
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### 14.3 Des déplacements aux contraintes : l'équilibre section par section
+    Le champ mesuré vit dans le **même espace éléments finis** qu'un calcul de structure : ses déformations s'obtiennent en dérivant
+    exactement les fonctions de forme, sans différences finies sur des points bruités. Avec $(E, \nu)$ identifiés et la loi de Hooke
+    en contraintes planes, on en déduit la contrainte $\sigma_{xx} = \frac{E}{1 - \nu^2}(\varepsilon_{xx} + \nu\,\varepsilon_{yy})$
+    en chaque pixel, que l'on moyenne sur chaque **colonne d'éléments** (une section droite de l'éprouvette).
+    L'équilibre impose que cette contrainte moyenne soit la **même** dans toutes les sections, égale à $F/S_0$.
+    Chaque moyenne est linéaire en $\boldsymbol U$ : son incertitude se lit sur $\boldsymbol C_U$ (partie 14.2).
+    """)
+    return
+
+
+@app.cell
+def _(E_id, S0, covariance_U, forces, mo, np, nu_id, plt, resultats):
+    _p, _u = resultats[-1]["probleme"], resultats[-1]["u"]
+    _x_org = _p.noeuds[_p.elems[:, 0], 0]
+    _col = np.round((_x_org - _x_org.min()) / _p.h).astype(int)
+    _nc = _col.max() + 1
+    _G = np.zeros((_nc, _p.ndof))  # sigma_xx moyen de la colonne c = G[c] . U
+    _c = E_id / (1 - nu_id**2)
+    for _e in range(len(_p.elems)):
+        _G[_col[_e], _p.dofs[_e, 0::2]] += _c * _p.dNx.sum(0)
+        _G[_col[_e], _p.dofs[_e, 1::2]] += _c * nu_id * _p.dNy.sum(0)
+    _G /= (np.bincount(_col, minlength=_nc) * _p.h**2)[:, None]
+    _sig = _G @ _u
+    _us = np.sqrt(np.einsum("ij,jk,ik->i", _G, covariance_U, _G))
+    _xc = _x_org.min() + _p.h * (np.arange(_nc) + 0.5)
+
+    _fig, _ax = plt.subplots(figsize=(9, 3.8))
+    _ax.errorbar(_xc, _sig, yerr=2 * _us, fmt="o", color="#002d72", capsize=3, label="$\\langle\\sigma_{xx}\\rangle$ de la section $\\pm 2u$")
+    _ax.axhline(forces[-1] / S0, color="#e6007e", ls="--", label="$F / S_0$ (capteur d'effort)")
+    _ax.set_xlabel("position de la section x (px)")
+    _ax.set_ylabel("contrainte (GPa)")
+    _ax.set_title(f"Contrainte moyenne par section, dernière image (h = {_p.h} px)")
+    _ax.legend(fontsize=8)
+    _ax.grid(alpha=0.3)
+    _fig.tight_layout()
+    _dans = int(np.sum(np.abs(_sig - forces[-1] / S0) <= 2 * _us))
+    mo.vstack(
+        [
+            _fig,
+            mo.md(f"{_dans} sections sur {_nc} sont compatibles avec $F/S_0$ à $\\pm 2u$ près ; "
+                  f"incertitude-type d'une section : {np.median(_us):.3f} GPa ; dispersion observée : {_sig.std(ddof=1):.3f} GPa."),
+        ]
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Questions.**
+
+    7. **Résidu.** Le RMS du résidu est-il au niveau du bruit des images, et cela pour tous les paliers ? Qu'en concluez-vous sur la
+       cinématique choisie ? Où et comment le résidu signalerait-il un défaut de la mesure (reflet, poussière, fissure) ?
+    8. **Incertitude.** Où les déplacements nodaux sont-ils les moins bien connus ? Expliquez-le en comptant les éléments, donc les pixels,
+       qui renseignent chaque nœud. Comparez $u(\langle\varepsilon_{xx}\rangle)$ à la valeur du curseur $u(\varepsilon)$ de la partie 12.2 et
+       refaites le budget. Pourquoi faut-il toute la matrice $\boldsymbol C_U$, et pas seulement sa diagonale, pour obtenir cette incertitude ?
+    9. **Équilibre.** Les contraintes par section sont-elles compatibles avec $F/S_0$ ? Diminuez $h$ (partie 6) puis relancez :
+       que deviennent les barres d'incertitude, et la dispersion observée est-elle bien prédite par $\boldsymbol C_U$ ?
+       Si l'on ne disposait que de déplacements mesurés en des points isolés, chacun calculé indépendamment des autres,
+       que faudrait-il ajouter pour obtenir ces trois post-traitements ?
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    # >>> ETUDIANT
+    # mo.md(r"""
+    # **Vos réponses** (cellule à modifier) :
+    #
+    # 7. ...
+    # """)
+    # <<< ETUDIANT
+    # >>> SOLUTION
+    mo.callout(
+        mo.md(r"""
+        **Éléments de réponse** (réglages par défaut : $h = 20$ px, $\alpha = 0{,}1$, bruit 0,005).
+
+        7. Le RMS du résidu vaut environ 0,005 à chaque palier, exactement le bruit ajouté aux images courantes (la référence
+           synthétique est sans bruit), et sa distribution est gaussienne : la cinématique explique tout ce qui n'est pas du bruit,
+           la mesure est validée sans connaître la solution. Un défaut apparaîtrait comme une zone de résidu élevé et **structuré**
+           (non gaussien), localisée sur les pixels concernés (voir la fissure, partie 15) ; une variation d'éclairage, comme un résidu
+           qui croît avec le palier.
+        8. Les incertitudes vont d'environ 0,004 px au centre à 0,02 px aux coins : un nœud intérieur est partagé par 4 éléments
+           ($4h^2$ pixels), un nœud de bord par 2, un coin par 1 seul. On trouve $u(\langle\varepsilon_{xx}\rangle) \approx 2 \times 10^{-5}$,
+           la valeur par défaut du budget, qui est donc justifiée ; la DIC reste minoritaire devant l'épaisseur.
+           Les erreurs de deux nœuds voisins sont corrélées (ils partagent des pixels et la régularisation les couple) ; une déformation
+           est une **différence** de déplacements, dont la variance dépend de ces covariances : la diagonale seule donnerait un résultat faux.
+        9. Avec $h = 20$ px, $u \approx 0{,}03$ GPa par section et 7 sections sur 8 sont compatibles avec $F/S_0 = 0{,}40$ GPa ; la moyenne
+           des sections redonne $F/S_0$ à environ 1 % près. La dispersion observée (≈ 0,055 GPa) dépasse un peu la prédiction : les sections
+           extrêmes, au bord libre de la zone d'intérêt, sont biaisées par la régularisation (question 3), une erreur systématique que
+           $\boldsymbol C_U$ ne contient pas. Avec $h = 10$ px puis 6 px, $u$ passe à environ 0,11 puis 0,25 GPa par section (moins de pixels
+           par inconnue, et une déformation est une dérivée), et la dispersion observée (0,11 puis 0,30 GPa) suit bien la prédiction ;
+           $u(\langle\varepsilon_{xx}\rangle)$ passe de $2 \times 10^{-5}$ à $5$ puis $7 \times 10^{-5}$.
+           Avec des points isolés indépendants, il faudrait construire un maillage et une interpolation pour dériver les déplacements
+           (ce qui amplifie le bruit), estimer les corrélations entre points voisins (inconnues si les zones de calcul se recouvrent),
+           et définir un résidu unique par pixel : autant d'étapes que la formulation éléments finis fournit d'emblée.
+        """),
+        kind="success",
+    )
+    # <<< SOLUTION
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
     saut = mo.ui.slider(0.0, 4.0, value=2.0, step=0.5, label="Ouverture de la fissure δ (px)", show_value=True)
     mo.vstack(
         [
             mo.md(r"""
     ---
-    ## 14. Pour finir : une fissure que l'on ne peut pas mesurer
+    ## 15. Pour finir : une fissure que l'on ne peut pas mesurer
 
     Le déplacement cherché est **continu** : les éléments Q4 partagent leurs nœuds. Que se passe-t-il si l'éprouvette se fissure ?
     On fabrique une paire d'images où une fissure verticale, placée au milieu d'une colonne d'éléments, s'ouvre de $\delta$ pixels :
@@ -1955,11 +2177,11 @@ def _(mo):
     mo.md(r"""
     **Questions.**
 
-    7. Comment le champ continu représente-t-il le saut ? Sur quelle largeur la déformation apparente est-elle « étalée » ?
+    10. Comment le champ continu représente-t-il le saut ? Sur quelle largeur la déformation apparente est-elle « étalée » ?
        Quelle déformation $\varepsilon_{xx}$ lirait-on dans l'élément fissuré, et que vaudrait le module identifié si l'on ignorait la fissure ?
-    8. Pourquoi le **résidu image** révèle-t-il la fissure, alors que le champ de déplacement, lui, reste lisse ? Que se passe-t-il
+    11. Pourquoi le **résidu image** révèle-t-il la fissure, alors que le champ de déplacement, lui, reste lisse ? Que se passe-t-il
        si l'on augmente $h$ ou $\alpha$ ?
-    9. Quelles cinématiques permettraient de capter la discontinuité ?
+    12. Quelles cinématiques permettraient de capter la discontinuité ?
     """)
     return
 
@@ -1970,7 +2192,7 @@ def _(mo):
     # mo.md(r"""
     # **Vos réponses** (cellule à modifier) :
     #
-    # 7. ...
+    # 10. ...
     # """)
     # <<< ETUDIANT
     # >>> SOLUTION
@@ -1978,14 +2200,14 @@ def _(mo):
         mo.md(r"""
         **Éléments de réponse.**
 
-        7. Les fonctions de forme Q4 sont continues : le saut $\delta$ est remplacé par une rampe sur la largeur d'un élément, soit
+        10. Les fonctions de forme Q4 sont continues : le saut $\delta$ est remplacé par une rampe sur la largeur d'un élément, soit
            une déformation apparente $\varepsilon_{xx} \approx \delta / h$ (10 % pour $\delta = 2$ px et $h = 20$ px), sans aucun rapport
            avec le matériau. Moyennée sur la zone d'intérêt, elle s'ajouterait à la déformation élastique et ferait chuter $E$ identifié.
-        8. Aucun champ continu ne peut amener simultanément les pixels des deux lèvres au bon endroit : dans l'élément fissuré,
+        11. Aucun champ continu ne peut amener simultanément les pixels des deux lèvres au bon endroit : dans l'élément fissuré,
            les niveaux de gris ne correspondent plus et le résidu reste élevé, alors qu'il est au niveau du bruit ailleurs.
            Le résidu est donc l'indicateur de l'**adéquation de la cinématique** choisie. Augmenter $h$ ou $\alpha$ étale encore plus
            le saut et augmente le résidu sur une bande plus large.
-        9. Des éléments discontinus (Galerkin discontinu, X-FEM avec enrichissement de type Heaviside), un maillage qui suit
+        12. Des éléments discontinus (Galerkin discontinu, X-FEM avec enrichissement de type Heaviside), un maillage qui suit
            la fissure avec des nœuds dédoublés, ou une corrélation locale par imagettes indépendantes.
         """),
         kind="success",
@@ -1998,7 +2220,7 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     ---
-    ## 15. Bonus : un essai hétérogène pour mieux mesurer $\nu$
+    ## 16. Bonus : un essai hétérogène pour mieux mesurer $\nu$
 
     Sur l'éprouvette lisse, $\nu$ ne s'obtient que par le rapport $-\varepsilon_{yy}/\varepsilon_{xx}$ de deux petites déformations
     **moyennes** : la DIC n'y sert qu'à faire un extensomètre sans contact. Son vrai intérêt est de mesurer des **champs hétérogènes**,
@@ -2154,11 +2376,11 @@ def _(mo):
     mo.md(r"""
     **Questions.**
 
-    10. Pourquoi le « ν apparent » $-\langle\varepsilon_{yy}\rangle/\langle\varepsilon_{xx}\rangle$ est-il biaisé sur la plaque trouée,
+    13. Pourquoi le « ν apparent » $-\langle\varepsilon_{yy}\rangle/\langle\varepsilon_{xx}\rangle$ est-il biaisé sur la plaque trouée,
         alors que le recalage du champ retrouve $\nu$ ?
-    11. Observez la courbe $J(\nu)$ : comment se traduit l'incertitude sur $\nu$ ? Augmentez le bruit, diminuez la contrainte, puis changez la taille des éléments $h$ (partie 6) :
+    14. Observez la courbe $J(\nu)$ : comment se traduit l'incertitude sur $\nu$ ? Augmentez le bruit, diminuez la contrainte, puis changez la taille des éléments $h$ (partie 6) :
         que devient le minimum ? Comparez avec l'incertitude sur $\nu$ obtenue en partie 12 sur l'éprouvette lisse.
-    12. Quelles hypothèses du modèle de Kirsch pourraient être fausses sur une vraie plaque trouée (largeur finie, plasticité près du trou,
+    15. Quelles hypothèses du modèle de Kirsch pourraient être fausses sur une vraie plaque trouée (largeur finie, plasticité près du trou,
         trou mal centré) ? Comment les prendre en compte (indice : remplacer la solution analytique par un calcul éléments finis de la
         plaque, c'est la méthode de **recalage de modèle éléments finis**, FEMU) ?
     """)
@@ -2171,7 +2393,7 @@ def _(mo):
     # mo.md(r"""
     # **Vos réponses** (cellule à modifier) :
     #
-    # 10. ...
+    # 13. ...
     # """)
     # <<< ETUDIANT
     # >>> SOLUTION
@@ -2179,14 +2401,14 @@ def _(mo):
         mo.md(r"""
         **Éléments de réponse.**
 
-        10. Le champ n'est pas uniforme : autour du trou, les déformations ne suivent pas $\varepsilon_{yy} = -\nu\,\varepsilon_{xx}$
+        13. Le champ n'est pas uniforme : autour du trou, les déformations ne suivent pas $\varepsilon_{yy} = -\nu\,\varepsilon_{xx}$
             (concentration de contrainte, état de contrainte biaxial). Leur rapport moyen dépend de la géométrie et de la zone d'intérêt,
             pas seulement du matériau. Le recalage, lui, compare le champ complet à un modèle qui contient la géométrie.
-        11. Plus la courbe est pointue autour du minimum, mieux $\nu$ est déterminé ; sa courbure donne l'incertitude
+        14. Plus la courbe est pointue autour du minimum, mieux $\nu$ est déterminé ; sa courbure donne l'incertitude
             ($u(\nu)^2 \approx \sigma_u^2 / J''(\nu)$ pour un bruit de mesure $\sigma_u$ sur les déplacements). Le bruit relève le plancher
             et aplatit la courbe ; une contrainte plus faible réduit le signal. Le recalage utilise des milliers de pixels et la forme
             du champ, d'où en général une meilleure précision que le rapport de deux moyennes.
-        12. Largeur finie (le champ de Kirsch suppose une plaque infinie), plasticité locale (contrainte triple de $S$ au bord du trou),
+        15. Largeur finie (le champ de Kirsch suppose une plaque infinie), plasticité locale (contrainte triple de $S$ au bord du trou),
             position et rayon du trou, conditions aux limites. Un modèle éléments finis de l'éprouvette réelle, avec les déplacements
             mesurés imposés sur le bord de la zone d'intérêt, lève la plupart de ces hypothèses : c'est le FEMU, ou encore la méthode
             des champs virtuels et l'écart à l'équilibre (Genet).
