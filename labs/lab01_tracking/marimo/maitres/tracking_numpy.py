@@ -509,9 +509,10 @@ def _(fe_poutre, go, mo, np, passages_a_zero, t_poutre, y_poutre):
     f_lame = 1 / _T
     u_f_lame = _uT / _T**2
 
-    # Spectre (fourni), avec des zéros ajoutés pour une courbe plus lisse
+    # Spectre (fourni) : fenêtre de Hann (atténue les lobes secondaires dus à la durée finie de l'enregistrement)
+    # et zéros ajoutés pour une courbe plus lisse
     _N = 8 * len(y_poutre)
-    _spectre = np.abs(np.fft.rfft(y_poutre, n=_N))
+    _spectre = np.abs(np.fft.rfft(y_poutre * np.hanning(len(y_poutre)), n=_N))
     _f = np.fft.rfftfreq(_N, d=1 / fe_poutre)
 
     fig_z = go.Figure()
