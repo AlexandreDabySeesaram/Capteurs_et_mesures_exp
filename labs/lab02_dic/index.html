@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-af962567aecffd8406744e243a53a15d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-5000a1b0c2773efbc2bd422eb6fd5b75.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../site_libs/bootstrap/bootstrap-af962567aecffd8406744e243a53a15d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-3c49556ae506e0b68c47439903c4ef82.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-519ad8b72c44d819b28fcd2eda10a4a0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-3c49556ae506e0b68c47439903c4ef82.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/iconify-2.1.0/iconify-icon.min.js"></script>
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
@@ -733,14 +733,14 @@ document.addEventListener("shown.bs.collapse", () => {
 </section>
 <section id="déroulé" class="level2">
 <h2 class="anchored" data-anchor-id="déroulé">Déroulé</h2>
-<p>Le lab se fait dans un notebook à compléter, qui s’exécute <strong>directement dans le navigateur</strong> : <a href="marimo/site/index.html">ouvrir le notebook</a>. On met d’abord la méthode au point sur un <strong>essai synthétique</strong> dont on connaît la réponse ; le jour du TP, les mêmes cellules traitent les images réelles de l’essai (fichier <code>.npz</code> fourni par l’enseignant).</p>
+<p>Le lab se fait dans un notebook à compléter, qui s’exécute <strong>directement dans le navigateur</strong> : <a href="marimo/site/index.html">ouvrir le notebook</a>. On met d’abord la méthode au point sur un <strong>essai synthétique</strong> dont on connaît la réponse (images rendues avec le logiciel de synthèse 3D Blender, comme si une caméra photographiait l’essai) ; le jour du TP, les mêmes cellules traitent les images réelles de l’essai (fichier <code>.npz</code> fourni par l’enseignant).</p>
 <ol type="1">
 <li><strong>Données et formulation</strong> (~15 min) : images de l’essai, choix de la zone d’intérêt, énergie de la DIC, gradient spectral de l’image, éléments finis Q4.</li>
 <li><strong>Énergies</strong> (~30 min) : énergie image (TODO 1) et énergie de régularisation élastique (TODO 2) écrites avec SymPy ; résidu et tangente en sont déduits automatiquement.</li>
 <li><strong>Corrélation</strong> (~15 min) : Newton avec recherche linéaire sur toute la séquence d’images, analyse des champs mesurés.</li>
 <li><strong>Post-traitement et identification</strong> (~35 min) : déformations moyennes (TODO 3), fonction coût (TODO 4) et descente de gradient (TODO 5).</li>
 <li><strong>Incertitudes</strong> (~25 min) : sensibilités symboliques, budget d’incertitude, influence de <span class="math inline">\(\alpha\)</span> et <span class="math inline">\(h\)</span> sur le module identifié, exploitation du champ éléments finis (résidu image, incertitude de mesure tirée de la matrice tangente, équilibre section par section), puis cas d’une fissure que la cinématique continue ne peut pas capter.</li>
-<li><strong>Bonus : plaque trouée</strong> : identification de <span class="math inline">\(\nu\)</span> sur un champ hétérogène, comparé à la solution de Kirsch.</li>
+<li><strong>Bonus : plaque trouée</strong> : identification de <span class="math inline">\(\nu\)</span> sur un champ hétérogène, comparé à la solution de Kirsch ; maillage qui épouse le trou et contraintes reconstruites jusqu’à son bord.</li>
 </ol>
 <p>Dans le notebook, les cellules marquées <strong>TODO</strong> sont à compléter ; des indices et des vérifications automatiques vous guident.</p>
 </section>
