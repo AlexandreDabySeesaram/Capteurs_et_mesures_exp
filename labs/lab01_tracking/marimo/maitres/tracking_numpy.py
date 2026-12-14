@@ -55,11 +55,11 @@ def _(mo):
     /// admonition | Comment travailler dans ce notebook
     * Ce notebook tourne **entièrement dans votre navigateur** : rien à installer.
     * Il est organisé en **trois colonnes** (faites défiler horizontalement).
-    * Les cellules marquées **TODO** sont à compléter. Cliquez sur « 💡 Indice » pour obtenir de l'aide.
+    * Les cellules marquées **TODO** sont à compléter. Cliquez sur « ::fa6-solid:lightbulb:: Indice » pour obtenir de l'aide.
     * Le notebook est *réactif* : quand vous modifiez une cellule et l'exécutez (`Ctrl/Cmd + Entrée`),
       toutes les cellules qui en dépendent sont ré-exécutées automatiquement.
     * Votre code est conservé dans le navigateur, mais pensez à **télécharger votre notebook**
-      (enregistrez avec `Ctrl/Cmd + S`, puis menu ☰ en haut à droite → *Export…* → *Python* → *Export notebook source*) pour le rendre.
+      (enregistrez avec `Ctrl/Cmd + S`, puis menu ::fa6-solid:bars:: en haut à droite → *Export…* → *Python* → *Export notebook source*) pour le rendre.
     ///
     """)
     return
@@ -145,12 +145,12 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice 1": mo.md("`video[::pas_t]` garde une image sur `pas_t` ; `video[:, :h2 * facteur, :w2 * facteur]` rogne les bords."),
-            "💡 Indice 2": mo.md(
+            "::fa6-solid:lightbulb:: Indice 1": mo.md("`video[::pas_t]` garde une image sur `pas_t` ; `video[:, :h2 * facteur, :w2 * facteur]` rogne les bords."),
+            "::fa6-solid:lightbulb:: Indice 2": mo.md(
                 "Un tableau `(n, h2 * f, w2 * f)` remis en forme avec `.reshape(n, h2, f, w2, f)` range chaque bloc "
                 "`f × f` dans les axes 2 et 4 : il suffit alors d'en faire la moyenne avec `.mean(axis=(2, 4))`."
             ),
-            "💡 Indice 3": mo.md(
+            "::fa6-solid:lightbulb:: Indice 3": mo.md(
                 "Pour traiter aussi la couleur, ajoutez à la nouvelle forme les dimensions restantes : "
                 "`.reshape(n, h2, f, w2, f, *video.shape[3:])`."
             ),
@@ -192,16 +192,16 @@ def _(mo, np, sous_echantillonner):
             _r = sous_echantillonner(_v, 3, 2)
             _rc = sous_echantillonner(np.stack([_v, 2 * _v, 3 * _v], axis=-1), 3, 2)
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `sous_echantillonner` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `sous_echantillonner` a levé une erreur : `{_e!r}`"), kind="danger")
         if _r is None:
             return mo.callout(mo.md("**TODO 1** pas encore complété."), kind="warn")
         if np.shape(_r) != _attendu.shape:
-            return mo.callout(mo.md(f"❌ Forme obtenue `{np.shape(_r)}`, attendue `{_attendu.shape}`."), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: Forme obtenue `{np.shape(_r)}`, attendue `{_attendu.shape}`."), kind="danger")
         if not np.allclose(_r, _attendu):
-            return mo.callout(mo.md("❌ La forme est bonne, mais pas les valeurs : chaque pixel doit être la moyenne d'un bloc."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:xmark:: La forme est bonne, mais pas les valeurs : chaque pixel doit être la moyenne d'un bloc."), kind="danger")
         if np.shape(_rc) != (*_attendu.shape, 3) or not np.allclose(_rc[..., 2], 3 * _attendu):
-            return mo.callout(mo.md("⚠️ Correct en niveaux de gris, mais pas en couleur (voir l'indice 3)."), kind="warn")
-        return mo.callout(mo.md("✅ `sous_echantillonner` est correct."), kind="success")
+            return mo.callout(mo.md("::fa6-solid:triangle-exclamation:: Correct en niveaux de gris, mais pas en couleur (voir l'indice 3)."), kind="warn")
+        return mo.callout(mo.md("::fa6-solid:check:: `sous_echantillonner` est correct."), kind="success")
 
     _verifier()
     return
@@ -326,7 +326,7 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice": mo.md("`np.where(col < 128)[0]` renvoie les indices des pixels sombres ; `np.mean` en donne la moyenne. Pensez au cas où il n'y en a aucun."),
+            "::fa6-solid:lightbulb:: Indice": mo.md("`np.where(col < 128)[0]` renvoie les indices des pixels sombres ; `np.mean` en donne la moyenne. Pensez au cas où il n'y en a aucun."),
         }
     )
     return
@@ -360,12 +360,12 @@ def _(mo, np, position_colonne):
         try:
             _p, _vide = position_colonne(_col), position_colonne(np.full(10, 230))
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `position_colonne` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `position_colonne` a levé une erreur : `{_e!r}`"), kind="danger")
         if _p is None:
             return mo.callout(mo.md("**TODO 2** pas encore complété."), kind="warn")
         if np.isclose(_p, 13 / 3) and _vide is None:
-            return mo.callout(mo.md("✅ `position_colonne` est correct."), kind="success")
-        return mo.callout(mo.md(f"❌ Attendu `4.333` (et `None` pour une colonne sans pixel sombre), obtenu `{_p}`."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:check:: `position_colonne` est correct."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Attendu `4.333` (et `None` pour une colonne sans pixel sombre), obtenu `{_p}`."), kind="danger")
 
     _verifier()
     return
@@ -373,7 +373,7 @@ def _(mo, np, position_colonne):
 
 @app.cell(hide_code=True)
 def _(mo):
-    bouton_poutre = mo.ui.run_button(label="▶ Lancer le suivi en direct")
+    bouton_poutre = mo.ui.run_button(label="::fa6-solid:play:: Lancer le suivi en direct")
     return (bouton_poutre,)
 
 
@@ -452,8 +452,8 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice 1": mo.md("`i = np.where((y[:-1] < 0) & (y[1:] >= 0))[0]` donne les indices $i$ tels que $y_i < 0 \\leq y_{i+1}$."),
-            "💡 Indice 2": mo.md("Avec ces indices, la formule s'applique directement aux tableaux : `t[i] - y[i] * (t[i + 1] - t[i]) / (y[i + 1] - y[i])`."),
+            "::fa6-solid:lightbulb:: Indice 1": mo.md("`i = np.where((y[:-1] < 0) & (y[1:] >= 0))[0]` donne les indices $i$ tels que $y_i < 0 \\leq y_{i+1}$."),
+            "::fa6-solid:lightbulb:: Indice 2": mo.md("Avec ces indices, la formule s'applique directement aux tableaux : `t[i] - y[i] * (t[i + 1] - t[i]) / (y[i + 1] - y[i])`."),
         }
     )
     return
@@ -486,13 +486,13 @@ def _(mo, np, passages_a_zero):
         try:
             _z = passages_a_zero(_t, np.sin(2 * np.pi * (_t - 0.25)))
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `passages_a_zero` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `passages_a_zero` a levé une erreur : `{_e!r}`"), kind="danger")
         if _z is None:
             return mo.callout(mo.md("**TODO 3** pas encore complété."), kind="warn")
         _z = np.asarray(_z)
         if _z.shape == (3,) and np.allclose(_z, [0.25, 1.25, 2.25], atol=0.01):
-            return mo.callout(mo.md("✅ `passages_a_zero` est correct."), kind="success")
-        return mo.callout(mo.md(f"❌ Pour $\\sin(2\\pi(t - 0{{,}}25))$, attendu ≈ `[0.25, 1.25, 2.25]`, obtenu `{np.round(_z, 3)}`."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:check:: `passages_a_zero` est correct."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Pour $\\sin(2\\pi(t - 0{{,}}25))$, attendu ≈ `[0.25, 1.25, 2.25]`, obtenu `{np.round(_z, 3)}`."), kind="danger")
 
     _verifier()
     return
@@ -581,7 +581,7 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice": mo.md("`EI = (2 * np.pi * f) ** 2 * m * L**3 / BETA1_L**4`, puis `u_EI = EI * np.sqrt(...)` avec les trois contributions relatives."),
+            "::fa6-solid:lightbulb:: Indice": mo.md("`EI = (2 * np.pi * f) ** 2 * m * L**3 / BETA1_L**4`, puis `u_EI = EI * np.sqrt(...)` avec les trois contributions relatives."),
         }
     )
     return
@@ -621,12 +621,12 @@ def _(mo, np, raideur_flexion):
         try:
             _r = raideur_flexion(4.0, 0.01, 0.3, 0.001, 0.0228, 0.0001)
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `raideur_flexion` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `raideur_flexion` a levé une erreur : `{_e!r}`"), kind="danger")
         if _r is None or _r[0] is None:
             return mo.callout(mo.md("**TODO 4** pas encore complété."), kind="warn")
         if np.allclose(_r, (0.0314543, 0.0003778), rtol=1e-3):
-            return mo.callout(mo.md("✅ `raideur_flexion` est correct."), kind="success")
-        return mo.callout(mo.md(f"❌ Pour f = 4 Hz ± 0,01, L = 0,3 m ± 1 mm, m = 22,8 g ± 0,1 g, attendu `(0.03145, 0.00038)`, obtenu `{_r}`."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:check:: `raideur_flexion` est correct."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Pour f = 4 Hz ± 0,01, L = 0,3 m ± 1 mm, m = 22,8 g ± 0,1 g, attendu `(0.03145, 0.00038)`, obtenu `{_r}`."), kind="danger")
 
     _verifier()
     return
@@ -837,8 +837,8 @@ def _(mo, pipette, video_pendule):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice 1": mo.md("Séparez les canaux : `r, v, b = image[..., 0], image[..., 1], image[..., 2]` (convertissez en `float` ou `int` pour éviter les dépassements des entiers 8 bits)."),
-            "💡 Indice 2": mo.md("Combinez des conditions avec `&` : `(r > 120) & (v < 80) & (b < 80)`, en adaptant les seuils. Le mur clair contient aussi beaucoup de rouge : c'est le vert et le bleu qui font la différence."),
+            "::fa6-solid:lightbulb:: Indice 1": mo.md("Séparez les canaux : `r, v, b = image[..., 0], image[..., 1], image[..., 2]` (convertissez en `float` ou `int` pour éviter les dépassements des entiers 8 bits)."),
+            "::fa6-solid:lightbulb:: Indice 2": mo.md("Combinez des conditions avec `&` : `(r > 120) & (v < 80) & (b < 80)`, en adaptant les seuils. Le mur clair contient aussi beaucoup de rouge : c'est le vert et le bleu qui font la différence."),
         }
     )
     return
@@ -878,15 +878,15 @@ def _(mo, np, video_pendule, masque_rouge):
         try:
             _m = masque_rouge(_img)
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `masque_rouge` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `masque_rouge` a levé une erreur : `{_e!r}`"), kind="danger")
         if _m is None:
             return mo.callout(mo.md("**TODO 5** pas encore complété."), kind="warn")
         _m = np.asarray(_m, dtype=bool).reshape(-1)
         _erreurs = [_nom for (_nom, (_, _att)), _ok in zip(_couleurs.items(), _m) if _ok != _att]
         _n = int(np.asarray(masque_rouge(video_pendule[0])).sum())
         if not _erreurs:
-            return mo.callout(mo.md(f"✅ `masque_rouge` est correct ({_n} pixels rouges dans la première image)."), kind="success")
-        return mo.callout(mo.md(f"❌ Mauvaise classification pour : {', '.join(_erreurs)}."), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:check:: `masque_rouge` est correct ({_n} pixels rouges dans la première image)."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Mauvaise classification pour : {', '.join(_erreurs)}."), kind="danger")
 
     _verifier()
     return
@@ -907,7 +907,7 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice": mo.md("`y_coords, x_coords = np.where(masque)` renvoie les indices de ligne et de colonne des pixels vrais ; `np.mean` en donne la moyenne."),
+            "::fa6-solid:lightbulb:: Indice": mo.md("`y_coords, x_coords = np.where(masque)` renvoie les indices de ligne et de colonne des pixels vrais ; `np.mean` en donne la moyenne."),
         }
     )
     return
@@ -942,12 +942,12 @@ def _(barycentre, mo, np):
         try:
             _c = barycentre(_m)
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `barycentre` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `barycentre` a levé une erreur : `{_e!r}`"), kind="danger")
         if _c == (None, None):
             return mo.callout(mo.md("**TODO 6** pas encore complété."), kind="warn")
         if np.allclose(_c, (3.0, 2.0)):
-            return mo.callout(mo.md("✅ `barycentre` est correct."), kind="success")
-        return mo.callout(mo.md(f"❌ Attendu `(3.0, 2.0)`, obtenu `{_c}`. Vérifiez l'ordre (x, y)."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:check:: `barycentre` est correct."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Attendu `(3.0, 2.0)`, obtenu `{_c}`. Vérifiez l'ordre (x, y)."), kind="danger")
 
     _verifier()
     return
@@ -955,7 +955,7 @@ def _(barycentre, mo, np):
 
 @app.cell(hide_code=True)
 def _(mo):
-    bouton_pendule = mo.ui.run_button(label="▶ Lancer le suivi en direct")
+    bouton_pendule = mo.ui.run_button(label="::fa6-solid:play:: Lancer le suivi en direct")
     return (bouton_pendule,)
 
 
@@ -1063,8 +1063,8 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice 1": mo.md("`z = passages_a_zero(t, x - x.mean())`, puis `periodes = np.diff(z)` ; `periodes.std(ddof=1)` donne l'écart-type $s_T$."),
-            "💡 Indice 2": mo.md("Pour la période $i$, `sel = (t >= z[i]) & (t <= z[i + 1])` sélectionne ses points ; `x[sel].max()` et `x[sel].min()` en donnent les extrêmes. Faites une boucle sur `i`."),
+            "::fa6-solid:lightbulb:: Indice 1": mo.md("`z = passages_a_zero(t, x - x.mean())`, puis `periodes = np.diff(z)` ; `periodes.std(ddof=1)` donne l'écart-type $s_T$."),
+            "::fa6-solid:lightbulb:: Indice 2": mo.md("Pour la période $i$, `sel = (t >= z[i]) & (t <= z[i + 1])` sélectionne ses points ; `x[sel].max()` et `x[sel].min()` en donnent les extrêmes. Faites une boucle sur `i`."),
         }
     )
     return
@@ -1100,13 +1100,13 @@ def _(mo, np, periode_amplitude):
         try:
             _r = periode_amplitude(_t, 0.1 + 0.03 * np.sin(2 * np.pi * 1.25 * _t))
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `periode_amplitude` a levé une erreur : `{_e!r}` (le TODO 3 est-il complété ?)"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `periode_amplitude` a levé une erreur : `{_e!r}` (le TODO 3 est-il complété ?)"), kind="danger")
         if _r is None or _r[0] is None:
             return mo.callout(mo.md("**TODO 7** pas encore complété."), kind="warn")
         _T, _uT, _A = _r
         if np.isclose(_T, 0.8, atol=1e-3) and np.isclose(_A, 0.03, atol=3e-4) and 0 <= _uT < 1e-3:
-            return mo.callout(mo.md("✅ `periode_amplitude` est correct."), kind="success")
-        return mo.callout(mo.md(f"❌ Pour $x = 0{{,}}1 + 0{{,}}03 \\sin(2\\pi \\times 1{{,}}25\\, t)$, attendu `T = 0.8`, `u_T ≈ 0`, `A = 0.03`, obtenu `{_r}`."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:check:: `periode_amplitude` est correct."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Pour $x = 0{{,}}1 + 0{{,}}03 \\sin(2\\pi \\times 1{{,}}25\\, t)$, attendu `T = 0.8`, `u_T ≈ 0`, `A = 0.03`, obtenu `{_r}`."), kind="danger")
 
     _verifier()
     return

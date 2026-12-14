@@ -58,11 +58,11 @@ def _(mo):
 
     /// admonition | Comment travailler dans ce notebook
     * Ce notebook tourne **entièrement dans votre navigateur** : rien à installer.
-    * Les cellules marquées **TODO** sont à compléter. Cliquez sur « 💡 Indice » pour obtenir de l'aide.
+    * Les cellules marquées **TODO** sont à compléter. Cliquez sur « ::fa6-solid:lightbulb:: Indice » pour obtenir de l'aide.
     * Le notebook est *réactif* : quand vous modifiez une cellule et l'exécutez (`Ctrl/Cmd + Entrée`),
       toutes les cellules qui en dépendent sont ré-exécutées automatiquement.
     * Votre code est conservé dans le navigateur, mais pensez à **télécharger votre notebook**
-      (enregistrez avec `Ctrl/Cmd + S`, puis menu ☰ en haut à droite → *Export…* → *Python* → *Export notebook source*) pour le rendre.
+      (enregistrez avec `Ctrl/Cmd + S`, puis menu ::fa6-solid:bars:: en haut à droite → *Export…* → *Python* → *Export notebook source*) pour le rendre.
     ///
 
     ## Bibliothèques utilisées
@@ -253,7 +253,7 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice": mo.md(
+            "::fa6-solid:lightbulb:: Indice": mo.md(
                 r"""
                 Le coin supérieur gauche est à une demi-largeur à gauche et une demi-hauteur au-dessus du centre :
                 $x_1 = c_x - w/2$. Utilisez la division entière `//` pour obtenir un entier,
@@ -302,10 +302,10 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice 1": mo.md(
+            "::fa6-solid:lightbulb:: Indice 1": mo.md(
                 "Calculez d'abord la carte de corrélation `R = cv2.matchTemplate(frame, motif, cv2.TM_CCOEFF_NORMED)`."
             ),
-            "💡 Indice 2": mo.md(
+            "::fa6-solid:lightbulb:: Indice 2": mo.md(
                 "`_, score, _, (x, y) = cv2.minMaxLoc(R)` récupère directement la valeur et la position du maximum."
             ),
         }
@@ -341,13 +341,13 @@ def _(localiser, mo, np):
         try:
             _x, _y, _s = localiser(_image, _motif)
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `localiser` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `localiser` a levé une erreur : `{_e!r}`"), kind="danger")
         if _x is None:
             return mo.callout(mo.md("**TODO 2** pas encore complété."), kind="warn")
         if (_x, _y) == (_x1, _y1) and _s > 0.99:
-            return mo.callout(mo.md(f"✅ `localiser` retrouve le motif en ({_x}, {_y}) avec un score de {_s:.3f}."), kind="success")
+            return mo.callout(mo.md(f"::fa6-solid:check:: `localiser` retrouve le motif en ({_x}, {_y}) avec un score de {_s:.3f}."), kind="success")
         return mo.callout(
-            mo.md(f"❌ Attendu ({_x1}, {_y1}) avec un score ≈ 1, obtenu ({_x}, {_y}) avec un score {_s}."),
+            mo.md(f"::fa6-solid:xmark:: Attendu ({_x1}, {_y1}) avec un score ≈ 1, obtenu ({_x}, {_y}) avec un score {_s}."),
             kind="danger",
         )
 
@@ -391,12 +391,12 @@ def _(centre, mo):
         try:
             _c = centre(10, 20, 30, 40)
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `centre` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `centre` a levé une erreur : `{_e!r}`"), kind="danger")
         if _c == (None, None):
             return mo.callout(mo.md("**TODO 3** pas encore complété."), kind="warn")
         if tuple(_c) == (25, 40):
-            return mo.callout(mo.md("✅ `centre` est correct."), kind="success")
-        return mo.callout(mo.md(f"❌ Pour (10, 20, 30, 40), attendu `(25, 40)`, obtenu `{_c}`."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:check:: `centre` est correct."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Pour (10, 20, 30, 40), attendu `(25, 40)`, obtenu `{_c}`."), kind="danger")
 
     _verifier()
     return
@@ -580,9 +580,9 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice 1": mo.md("Pour un signal réel, `np.fft.rfft(signal)` calcule la TFD pour les fréquences positives ; prenez-en la valeur absolue avec `np.abs`."),
-            "💡 Indice 2": mo.md("`np.fft.rfftfreq(n, d=1.0)` donne les fréquences (en cycles par unité de `d`) pour un signal de `n` points espacés de `d`."),
-            "💡 Indice 3": mo.md("`np.argmax(tableau)` renvoie l'indice du maximum."),
+            "::fa6-solid:lightbulb:: Indice 1": mo.md("Pour un signal réel, `np.fft.rfft(signal)` calcule la TFD pour les fréquences positives ; prenez-en la valeur absolue avec `np.abs`."),
+            "::fa6-solid:lightbulb:: Indice 2": mo.md("`np.fft.rfftfreq(n, d=1.0)` donne les fréquences (en cycles par unité de `d`) pour un signal de `n` points espacés de `d`."),
+            "::fa6-solid:lightbulb:: Indice 3": mo.md("`np.argmax(tableau)` renvoie l'indice du maximum."),
         }
     )
     return
@@ -686,9 +686,9 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice 1": mo.md("`np.column_stack([a, b, c])` assemble des vecteurs colonne en une matrice ; `np.ones_like(t)` crée un vecteur de 1."),
-            "💡 Indice 2": mo.md("`params, _, _, _ = np.linalg.lstsq(M, x_vec, rcond=None)` résout le problème aux moindres carrés ; `M @ params` donne la courbe ajustée."),
-            "💡 Indice 3": mo.md("RMSE $= \\sqrt{\\frac{1}{N}\\sum_i (x_i - \\hat x_i)^2}$ : `np.sqrt(np.mean(residus**2))`."),
+            "::fa6-solid:lightbulb:: Indice 1": mo.md("`np.column_stack([a, b, c])` assemble des vecteurs colonne en une matrice ; `np.ones_like(t)` crée un vecteur de 1."),
+            "::fa6-solid:lightbulb:: Indice 2": mo.md("`params, _, _, _ = np.linalg.lstsq(M, x_vec, rcond=None)` résout le problème aux moindres carrés ; `M @ params` donne la courbe ajustée."),
+            "::fa6-solid:lightbulb:: Indice 3": mo.md("RMSE $= \\sqrt{\\frac{1}{N}\\sum_i (x_i - \\hat x_i)^2}$ : `np.sqrt(np.mean(residus**2))`."),
         }
     )
     return
@@ -824,7 +824,7 @@ def _(mo):
 def _(mo):
     mo.accordion(
         {
-            "💡 Indice": mo.md("`u_f = np.sqrt(3) / np.pi * rmse / amplitude / n**1.5`, puis `u_T = u_f / (f**2 * fe)`."),
+            "::fa6-solid:lightbulb:: Indice": mo.md("`u_f = np.sqrt(3) / np.pi * rmse / amplitude / n**1.5`, puis `u_T = u_f / (f**2 * fe)`."),
         }
     )
     return
@@ -854,12 +854,12 @@ def _(incertitude_periode, mo, np):
         try:
             _r = incertitude_periode(0.0131, 1.0, 100.0, 240, 60.0)
         except Exception as _e:
-            return mo.callout(mo.md(f"❌ `incertitude_periode` a levé une erreur : `{_e!r}`"), kind="danger")
+            return mo.callout(mo.md(f"::fa6-solid:xmark:: `incertitude_periode` a levé une erreur : `{_e!r}`"), kind="danger")
         if _r is None or _r[0] is None:
             return mo.callout(mo.md("**TODO 6** pas encore complété."), kind="warn")
         if np.allclose(_r, (1.48284e-6, 1.44012e-4), rtol=1e-4):
-            return mo.callout(mo.md("✅ `incertitude_periode` est correct."), kind="success")
-        return mo.callout(mo.md(f"❌ Pour f = 0,0131, RMSE = 1, A = 100, N = 240, f_e = 60, attendu `(1.483e-06, 1.440e-04)`, obtenu `{_r}`."), kind="danger")
+            return mo.callout(mo.md("::fa6-solid:check:: `incertitude_periode` est correct."), kind="success")
+        return mo.callout(mo.md(f"::fa6-solid:xmark:: Pour f = 0,0131, RMSE = 1, A = 100, N = 240, f_e = 60, attendu `(1.483e-06, 1.440e-04)`, obtenu `{_r}`."), kind="danger")
 
     _verifier()
     return

@@ -387,7 +387,7 @@ Dans chaque notebook, les cellules marquées **TODO** sont à compléter ; des i
 ## Rendu
 
 Enregistrez votre travail avec `Ctrl/Cmd + S`, puis téléchargez chaque notebook
-(menu ☰ → *Export…* → *Python* → *Export notebook source*).
+(menu {{< iconify fa6-solid:bars >}} → *Export…* → *Python* → *Export notebook source*).
 Renommez les fichiers `NOM_Prenom_TP1.py` et `NOM_Prenom_TP2.py` et déposez-les à l'endroit indiqué par votre enseignant.
 
 Indiquez dans votre rendu :
