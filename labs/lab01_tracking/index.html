@@ -787,11 +787,17 @@ T(\theta_0) \approx T_0\left(1 + \frac{\theta_0^2}{16} + \frac{11\,\theta_0^4}{3
 \ddot s + \frac{g}{L}\,s = 0 \qquad \Longrightarrow \qquad T = 2\pi\sqrt{\frac{L}{g}} \quad \text{quelle que soit l'amplitude.}
 \tag{13}\]</span></span></p>
 <p>Le pendule cycloïdal est <strong>isochrone</strong>. Attention : c’est <span class="math inline">\(s(t)\)</span> qui est sinusoïdal, pas l’abscisse <span class="math inline">\(x(t)\)</span> mesurée dans l’image.</p>
-<p><strong>Pourquoi OpenCV ?</strong> La masse est en laiton, devant des joues en bois de la même teinte : un masque de couleur retient les joues autant que la masse. On reconnaît donc l’objet à sa <strong>forme</strong> et à sa <strong>texture</strong>, par corrélation de motif. On découpe un motif <span class="math inline">\(T\)</span> autour de la masse dans la première image ; pour chaque image <span class="math inline">\(I\)</span>, on cherche la position <span class="math inline">\((x, y)\)</span> où le coefficient de corrélation normalisé</p>
+<p><strong>Pourquoi OpenCV ?</strong> La masse est en laiton, devant des joues en bois de la même teinte : un masque de couleur retient les joues autant que la masse. On reconnaît donc l’objet à son <strong>motif</strong> : son contour sur le fond et la répartition des zones claires et sombres à l’intérieur (ombre, reflet), par <strong>corrélation de motif</strong> :</p>
+<ul>
+<li>le <strong>motif</strong> <span class="math inline">\(T\)</span> est une petite image : le rectangle de quelques dizaines de pixels de côté, qui entoure la masse, découpé une fois pour toutes dans la première image du film ;</li>
+<li><span class="math inline">\(I\)</span> est l’image courante du film, dans laquelle on cherche la masse.</li>
+</ul>
+<p>On fait glisser le motif sur toute l’image <span class="math inline">\(I\)</span>. Pour chaque position <span class="math inline">\((x, y)\)</span> du motif, on compare ses pixels à ceux de la portion de <span class="math inline">\(I\)</span> qu’il recouvre, à l’aide du coefficient de corrélation normalisé</p>
 <p><span id="eq-correlation"><span class="math display">\[
-R(x,y) = \frac{\sum_{x',y'} T'(x',y')\, I'(x+x', y+y')}{\sqrt{\sum_{x',y'} T'(x',y')^2 \sum_{x',y'} I'(x+x',y+y')^2}}
+R(x,y) = \frac{\sum_{x',y'} T'(x',y')\, I'(x+x', y+y')}{\sqrt{\sum_{x',y'} T'(x',y')^2 \sum_{x',y'} I'(x+x',y+y')^2}} ,
 \tag{14}\]</span></span></p>
-<p>est maximal (<span class="math inline">\(T'\)</span> et <span class="math inline">\(I'\)</span> sont le motif et la portion d’image, centrés). Il faut calculer <span class="math inline">\(R\)</span> en toutes les positions, pour chaque image : OpenCV le fait en code compilé (<code>cv2.matchTemplate</code>), des milliers de fois plus vite qu’une boucle Python.</p>
+<p>où <span class="math inline">\((x', y')\)</span> parcourt les pixels du motif, et où <span class="math inline">\(T'\)</span> et <span class="math inline">\(I'\)</span> sont le motif et la portion d’image auxquels on a retiré leur valeur moyenne. <span class="math inline">\(R\)</span> vaut 1 si la portion d’image est identique au motif (à un changement de luminosité près), et il est proche de 0 si elle n’a rien à voir. La position de la masse dans l’image <span class="math inline">\(I\)</span> est celle où <span class="math inline">\(R\)</span> est <strong>maximal</strong>.</p>
+<p>Il faut calculer <span class="math inline">\(R\)</span> en toutes les positions, pour chaque image : OpenCV le fait en code compilé (<code>cv2.matchTemplate</code>), des milliers de fois plus vite qu’une boucle Python.</p>
 <p><strong>Incertitude sur la période.</strong> On ajuste <span class="math inline">\(x(t)\)</span> par une sinusoïde de fréquence <span class="math inline">\(f\)</span> et d’amplitude <span class="math inline">\(A\)</span>, par moindres carrés. Si les résidus forment un bruit aléatoire d’écart-type <span class="math inline">\(\sigma\)</span>, indépendant d’une image à l’autre, l’incertitude-type sur la fréquence (en cycles par image) vaut</p>
 <p><span id="eq-incertitude-frequence"><span class="math display">\[
 u(f) = \frac{\sqrt{3}}{\pi}\,\frac{\sigma}{A}\,\frac{1}{N^{3/2}},
