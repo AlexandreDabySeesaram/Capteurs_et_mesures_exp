@@ -119,10 +119,37 @@ localisées (bandes, striction) et quasi isochores : une régularisation élasti
 Il existe des régularisations moins biaisées, qui ne pénalisent pas les champs « raisonnables » :
 
 * l'**écart à l'équilibre** (*equilibrium gap*, M. Genet) pénalise le déséquilibre du champ aux nœuds intérieurs, et non son énergie :
-  un champ homogène, ou tout champ en équilibre, n'est pas pénalisé ;
+  un champ homogène, ou tout champ en équilibre, n'est pas pénalisé (voir le détail ci-dessous) ;
 * la **régularisation de Tikhonov d'ordre élevé** pénalise les variations du gradient (dérivées secondes, ou sauts de $\nabla\vect u$
   d'un élément à l'autre) : une déformation homogène n'est pas pénalisée, et aucune loi de comportement n'est supposée.
   Sa longueur de lissage doit rester petite devant les détails à mesurer.
+
+**L'écart à l'équilibre en bref** (utilisé par défaut dans le notebook, en plus d'une énergie élastique très faible).
+*Idée* : le champ mesuré est celui d'un solide en équilibre. On ne connaît pas les efforts, mais en tout nœud qui ne reçoit pas
+d'effort extérieur, la somme des forces que lui transmettent les éléments voisins doit être nulle. Avec la matrice de rigidité
+élastique $\tens K_{\text{el}}$ du maillage, le champ nodal $\vect U$ donne les forces nodales $\vect f = \tens K_{\text{el}}\,\vect U$,
+et l'on pénalise leur carré aux nœuds intérieurs :
+$$\Pi_{\text{eq}} = \frac12\sum_{a\ \text{intérieur}} \big|\vect f_a\big|^2 = \frac12\,\vect U^{\mathsf T}\,\tens K_{\text{el}}^{\mathsf T}\,\tens P\,\tens K_{\text{el}}\,\vect U ,$$
+où $\tens P$ ne garde que les nœuds intérieurs. Sur le bord de la zone d'intérêt, où la matière coupée transmet des efforts inconnus,
+on demande seulement que la traction $\tens\sigma\,\vect n$ varie peu d'une arête à la suivante. L'énergie totale devient
+$\Pi_{\text{img}} + \alpha\,\Pi_{\text{reg}} + \alpha_{\text{eq}}\,\Pi_{\text{eq}}$.
+
+*Traduction en HPP (milieu continu)* : en petites perturbations, $\tens\sigma = \tensq C : \tens\varepsilon(\vect u)$ avec
+$\tens\varepsilon = \frac12\big(\nabla\vect u + \nabla\vect u^{\mathsf T}\big)$, et l'équilibre local sans force de volume s'écrit
+$\operatorname{div}\tens\sigma = \vect 0$. La force nodale est la forme faible de cette équation :
+$$\vect f_a = \int_\Omega \tens\sigma\cdot\nabla N_a\,\mathrm d\Omega = -\int_\Omega N_a\,\operatorname{div}\tens\sigma\,\mathrm d\Omega
+\approx -h^2\,\operatorname{div}\tens\sigma(\vect X_a)$$
+(nœud intérieur, $N_a$ nulle sur le bord de son support). L'écart à l'équilibre est donc la version discrète de
+$$\Pi_{\text{eq}} \approx \frac{h^2}{2}\int_\Omega \big|\operatorname{div}\big(\tensq C : \tens\varepsilon(\vect u)\big)\big|^2\,\mathrm d\Omega
++ \frac{h^3}{2}\int_{\partial\Omega} \Big|\frac{\partial(\tens\sigma\,\vect n)}{\partial s}\Big|^2 \mathrm ds ,$$
+à la normalisation près ($s$ : abscisse le long du bord ; la somme sur les nœuds devient une intégrale divisée par $h^2$ dans le volume, par $h$ sur le bord) : on pénalise le **défaut d'équilibre**
+$\operatorname{div}\tens\sigma$ dans le volume et la variation de la traction $\tens\sigma\,\vect n$ le long du bord, au lieu de l'énergie
+$\frac12\,\tens\varepsilon : \tensq C : \tens\varepsilon$ elle-même.
+
+*Ce qu'on y gagne* : en 1D, l'énergie élastique vaut $\frac12\int E\,u'^2$ et préfère $u$ constant (déformation nulle), alors que l'écart à l'équilibre
+vaut, à une constante près, $\frac12\int (E\,u'')^2$ et préfère $u$ linéaire (déformation uniforme). La déformation homogène qu'on cherche à mesurer
+n'est donc pas pénalisée : on peut prendre $\alpha_{\text{eq}}$ grand, ce qui filtre fortement le bruit des cartes de déformation sans biaiser
+la déformation moyenne, donc $E$. Comme $\Pi_{\text{eq}}$ est quadratique, Newton ajoute simplement $\alpha_{\text{eq}}\,\tens K_{\text{eq}}$ à la tangente.
 :::
 
 **Discrétisation par éléments finis.** Le déplacement est cherché sous la forme
