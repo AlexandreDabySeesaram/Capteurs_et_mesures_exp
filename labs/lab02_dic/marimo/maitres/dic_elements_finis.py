@@ -511,11 +511,15 @@ def _(mo):
     mal déterminées (un pixel seul ne « voit » pas où il va). On choisit plutôt quelques points, les **nœuds**, et on ne cherche
     que leurs déplacements ; entre les nœuds, le déplacement est **interpolé** par les fonctions de forme $N_a$.
 
-    **Propriétés des fonctions de forme** (figure ci-dessous, première ligne) :
-    $N_a$ vaut 1 au nœud $a$ et 0 aux trois autres, varie linéairement le long des bords, et $\sum_a N_a = 1$ partout
-    (une translation des 4 nœuds déplace tout l'élément en bloc).
+    **Propriétés des fonctions de forme** (figure ci-dessous, première ligne) : en coordonnées réduites $(s, t) \in [0, 1]^2$,
+    $N_1 = (1-s)(1-t)$, $N_2 = s\,(1-t)$, $N_3 = s\,t$, $N_4 = (1-s)\,t$. Elles sont **bilinéaires** : $N_a$ vaut 1 au nœud $a$
+    et 0 aux trois autres, varie linéairement le long des bords (et de toute droite parallèle à un bord), et $\sum_a N_a = 1$ partout
+    (une translation des 4 nœuds déplace tout l'élément en bloc). Les isolignes sont des hyperboles, pas des droites.
 
-    **Interpolation** (deuxième ligne) : déplacez le nœud 3 avec les curseurs. Chaque pixel se déplace de
+    **Aux pixels** (deuxième ligne) : la corrélation n'utilise $N_a$ qu'au centre de chaque pixel, qui est un point d'intégration.
+    Les centres des pixels sont à un demi-pixel des nœuds, donc le maximum vaut un peu moins de 1.
+
+    **Interpolation** (troisième ligne) : déplacez le nœud 3 avec les curseurs. Chaque pixel se déplace de
     $\boldsymbol{u}(p) = N_3(p)\,\boldsymbol{U}_3$ : beaucoup près du nœud 3, pas du tout sur les bords opposés.
     Deux éléments voisins partagent leurs nœuds communs, donc le déplacement est **continu** d'un élément à l'autre.
     """)
@@ -536,23 +540,32 @@ def _(demo_ux, demo_uy, fonctions_forme, mo, np, plt):
     _xn, _yn = np.array([0, 1, 1, 0]) * _h - 0.5, np.array([0, 0, 1, 1]) * _h - 0.5  # nœuds sur les bords des pixels
     _px, _py = np.meshgrid(np.arange(_h), np.arange(_h))
     _px, _py = _px.ravel(), _py.ravel()
-    _fig = plt.figure(figsize=(13, 6.4))
-    _gs = _fig.add_gridspec(2, 4)
-    for _a in range(4):
-        _ax = _fig.add_subplot(_gs[0, _a])
-        _im = _ax.imshow(_N[:, _a].reshape(_h, _h), cmap="viridis", vmin=0, vmax=1, extent=[-0.5, _h - 0.5, _h - 0.5, -0.5])
-        _ax.plot(np.r_[_xn, _xn[0]], np.r_[_yn, _yn[0]], color="k", lw=1)
-        _ax.plot(_xn[_a], _yn[_a], "o", color="#e6007e", ms=10, clip_on=False)
-        for _b in range(4):
-            _ax.annotate(str(_b + 1), (_xn[_b], _yn[_b]), xytext=(6 if _xn[_b] > 0 else -12, 6 if _yn[_b] > 0 else -12),
-                         textcoords="offset points", fontsize=9, annotation_clip=False)
-        _ax.set_title(f"$N_{_a + 1}$ aux pixels")
-        _ax.set_axis_off()
-    _fig.colorbar(_im, ax=_ax, fraction=0.046)
+    _fig = plt.figure(figsize=(13, 9.6), layout="constrained")
+    _gs = _fig.add_gridspec(3, 4)
+    # fonctions de forme continues (bilinéaires) sur l'élément, coordonnées réduites s, t dans [0, 1]
+    _xf = np.linspace(-0.5, _h - 0.5, 201)
+    _sf, _tf = np.meshgrid((_xf + 0.5) / _h, (_xf + 0.5) / _h)
+    _Nc = [(1 - _sf) * (1 - _tf), _sf * (1 - _tf), _sf * _tf, (1 - _sf) * _tf]
+    _ligne = []
+    for _rang, _titre in ((0, "continue"), (1, "aux pixels")):
+        for _a in range(4):
+            _ax = _fig.add_subplot(_gs[_rang, _a])
+            _valeurs = _Nc[_a] if _rang == 0 else _N[:, _a].reshape(_h, _h)
+            _im = _ax.imshow(_valeurs, cmap="viridis", vmin=0, vmax=1, extent=[-0.5, _h - 0.5, _h - 0.5, -0.5])
+            _ax.contour(_xf, _xf, _Nc[_a], levels=np.arange(0.1, 1.0, 0.1), colors="w", linewidths=0.5, alpha=0.6)
+            _ax.plot(np.r_[_xn, _xn[0]], np.r_[_yn, _yn[0]], color="k", lw=1)
+            _ax.plot(_xn[_a], _yn[_a], "o", color="#e6007e", ms=10, clip_on=False)
+            for _b in range(4):
+                _ax.annotate(str(_b + 1), (_xn[_b], _yn[_b]), xytext=(6 if _xn[_b] > 0 else -12, 6 if _yn[_b] > 0 else -12),
+                             textcoords="offset points", fontsize=9, annotation_clip=False)
+            _ax.set_title(f"$N_{_a + 1}$ {_titre}")
+            _ax.set_axis_off()
+            _ligne.append(_ax)
+    _fig.colorbar(_im, ax=_ligne, fraction=0.02, shrink=0.8)
     # interpolation : seul le nœud 3 se déplace
     _U3 = np.array([demo_ux.value, demo_uy.value])
     _ux, _uy = _N[:, 2] * _U3[0], _N[:, 2] * _U3[1]
-    _ax = _fig.add_subplot(_gs[1, :2])
+    _ax = _fig.add_subplot(_gs[2, :2])
     _ax.plot(np.r_[_xn, _xn[0]], np.r_[_yn, _yn[0]], "--", color="#999999", lw=1, label="élément de référence")
     _xd, _yd = _xn.copy(), _yn.copy()
     _xd[2] += _U3[0]
@@ -567,7 +580,7 @@ def _(demo_ux, demo_uy, fonctions_forme, mo, np, plt):
     _ax.set_title("Interpolation : $u(p) = \\sum_a N_a(p)\\,U_a$ (ici seul $U_3 \\neq 0$)")
     _ax.set_axis_off()
     # profil le long de la diagonale
-    _ax = _fig.add_subplot(_gs[1, 3])
+    _ax = _fig.add_subplot(_gs[2, 3])
     _diag = np.arange(_h) * (_h + 1)
     for _a in range(4):
         _ax.plot(np.arange(_h), _N[_diag, _a], "o-" if _a != 3 else "x--", ms=4,
@@ -577,7 +590,6 @@ def _(demo_ux, demo_uy, fonctions_forme, mo, np, plt):
     _ax.set_title("Profils des $N_a$")
     _ax.legend(fontsize=7)
     _ax.grid(alpha=0.3)
-    _fig.tight_layout()
     mo.vstack([mo.hstack([demo_ux, demo_uy], justify="start", gap=2), _fig])
     return
 
@@ -862,7 +874,7 @@ def _(REGULARISATIONS, mo):
     choix_reg = mo.ui.dropdown(options=list(REGULARISATIONS), value=list(REGULARISATIONS)[0], label="Régularisation")
     alpha = mo.ui.slider(steps=[0.0, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0], value=0.1, label="Poids α (px²)", show_value=True)
     nu_reg = mo.ui.slider(0.0, 0.49, value=0.3, step=0.01, label="ν de la régularisation", show_value=True)
-    taille_elem = mo.ui.dropdown(options={str(_h): _h for _h in (6, 8, 10, 12, 15, 20, 24, 30)}, value="20", label="Taille des éléments h (px)")
+    taille_elem = mo.ui.dropdown(options={str(_h): _h for _h in (6, 8, 10, 12, 15, 20, 24, 30)}, value="15", label="Taille des éléments h (px)")
     SIGMA_FILTRE = 0.0  # filtre gaussien (px) : non utilisé, voir la remarque de la partie 3
     extrapoler = mo.ui.checkbox(value=True, label="Initialiser par extrapolation des deux images précédentes")
     panneau = mo.vstack(
@@ -2112,7 +2124,7 @@ def _(mo):
     # >>> SOLUTION
     mo.callout(
         mo.md(r"""
-        **Éléments de réponse** (réglages par défaut : $h = 20$ px, $\alpha = 0{,}1$, bruit 0,005).
+        **Éléments de réponse** (réglages par défaut : $h = 15$ px, $\alpha = 0{,}1$, bruit 0,005).
 
         7. Le RMS du résidu vaut entre 0,005 et 0,0066 selon le palier, sous la ligne du bruit attendu (≈ 0,007 : le bruit du rendu,
            présent sur les deux images, plus le bruit ajouté aux images courantes). L'interpolation de $I_t$ à des positions non entières
@@ -2121,16 +2133,18 @@ def _(mo):
            gaussienne : la cinématique explique tout ce qui n'est pas du bruit, la mesure est validée sans connaître la solution.
            Un défaut apparaîtrait comme une zone de résidu élevé et **structuré** (non gaussien), localisée sur les pixels concernés
            (voir la fissure, partie 15) ; une variation d'éclairage, comme un résidu qui croît avec le palier.
-        8. Les incertitudes vont d'environ 0,003 px au centre à 0,013 px aux coins : un nœud intérieur est partagé par 4 éléments
-           ($4h^2$ pixels), un nœud de bord par 2, un coin par 1 seul. On trouve $u(\langle\varepsilon_{xx}\rangle) \approx 1{,}2 \times 10^{-5}$,
+        8. Les incertitudes vont d'environ 0,004 px au centre à 0,016 px aux coins : un nœud intérieur est partagé par 4 éléments
+           ($4h^2$ pixels), un nœud de bord par 2, un coin par 1 seul. On trouve $u(\langle\varepsilon_{xx}\rangle) \approx 1{,}3 \times 10^{-5}$,
            un peu moins que la valeur par défaut du budget ($2 \times 10^{-5}$, prudente) ; la DIC reste de toute façon minoritaire devant l'épaisseur.
            Les erreurs de deux nœuds voisins sont corrélées (ils partagent des pixels et la régularisation les couple) ; une déformation
            est une **différence** de déplacements, dont la variance dépend de ces covariances : la diagonale seule donnerait un résultat faux.
-        9. Avec $h = 20$ px, $u \approx 0{,}024$ GPa par section et les 13 sections sont compatibles avec $F/S_0 = 0{,}40$ GPa, avec une dispersion
-           observée (≈ 0,021 GPa) conforme à la prédiction. Avec $h = 10$ px puis 6 px, $u$ passe à environ 0,07 puis 0,16 GPa par section
+        9. Avec $h = 15$ px, $u \approx 0{,}035$ GPa par section et 15 sections sur 17 sont compatibles avec $F/S_0 = 0{,}40$ GPa ;
+           la dispersion observée (≈ 0,056 GPa) est un peu au-dessus de la prédiction, qui ne compte que le bruit blanc des images
+           (pas les erreurs d'interpolation du mouchetis). Avec $h = 20$ px, $u \approx 0{,}024$ GPa, les 13 sections sont compatibles
+           et la dispersion (≈ 0,021 GPa) suit la prédiction. Avec $h = 10$ px puis 6 px, $u$ passe à environ 0,07 puis 0,16 GPa par section
            (moins de pixels par inconnue, et une déformation est une dérivée), et la dispersion observée (0,10 puis 0,18 GPa) suit la prédiction,
            avec quelques sections hors de $\pm 2u$, comme attendu sur des dizaines de sections ;
-           $u(\langle\varepsilon_{xx}\rangle)$ passe de $1{,}2 \times 10^{-5}$ à $2{,}0$ puis $2{,}8 \times 10^{-5}$.
+           $u(\langle\varepsilon_{xx}\rangle)$ passe de $1{,}2 \times 10^{-5}$ ($h = 20$) à $1{,}3$, $2{,}0$ puis $2{,}8 \times 10^{-5}$.
            Avec des points isolés indépendants, il faudrait construire un maillage et une interpolation pour dériver les déplacements
            (ce qui amplifie le bruit), estimer les corrélations entre points voisins (inconnues si les zones de calcul se recouvrent),
            et définir un résidu unique par pixel : autant d'étapes que la formulation éléments finis fournit d'emblée.
@@ -2265,7 +2279,7 @@ def _(mo):
         **Éléments de réponse.**
 
         10. Les fonctions de forme Q4 sont continues : le saut $\delta$ est remplacé par une rampe sur la largeur d'un élément, soit
-           une déformation apparente $\varepsilon_{xx} \approx \delta / h$ (10 % pour $\delta = 2$ px et $h = 20$ px), sans aucun rapport
+           une déformation apparente $\varepsilon_{xx} \approx \delta / h$ (13 % pour $\delta = 2$ px et $h = 15$ px), sans aucun rapport
            avec le matériau. Moyennée sur la zone d'intérêt, elle s'ajouterait à la déformation élastique et ferait chuter $E$ identifié.
         11. Aucun champ continu ne peut amener simultanément les pixels des deux lèvres au bon endroit : dans l'élément fissuré,
            les niveaux de gris ne correspondent plus et le résidu reste élevé, alors qu'il est au niveau du bruit ailleurs.
