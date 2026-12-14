@@ -51,8 +51,8 @@ def _(mo):
     Deux questions de méthode se posent :
 
     * **comment suivre la masse ?** Elle est en laiton, devant des joues en bois de la même teinte : le masque de couleur
-      du TP 1 ne fonctionne plus. On utilise la **corrélation de motif** d'OpenCV, qui reconnaît la forme et la texture
-      de l'objet, pas seulement sa couleur ;
+      du TP 1 ne fonctionne plus. On utilise la **corrélation de motif** d'OpenCV, qui reconnaît le motif de l'objet
+      (son contour, ses zones claires et sombres), pas sa couleur ;
     * **quelle est l'incertitude sur la période ?** On l'estime à partir des résidus de l'ajustement, et on étudie comment
       elle dépend de la durée enregistrée. C'est elle qui dit si les différences de période entre amplitudes sont réelles.
 
@@ -188,7 +188,7 @@ def _(cv2, first_frame, mo, np):
     Aucun réglage de seuils ne sépare proprement les deux, et ce cas est courant en pratique : objet métallique,
     reflets, décor chargé, caméra en niveaux de gris.
 
-    Il faut donc reconnaître l'objet à sa **forme** et à sa **texture** : c'est ce que fait la corrélation de motif.
+    Il faut donc reconnaître l'objet à son **motif** (contour, zones claires et sombres) : c'est ce que fait la corrélation de motif.
     *(Cellule fournie.)*
     """),
             mo.image(_vis, width=450),
@@ -202,12 +202,11 @@ def _(mo):
     mo.md(r"""
     ## Principe du suivi : la corrélation de motif (*template matching*)
 
-    Le notebook d'origine utilise le *tracker* **CSRT** d'OpenCV (Lukežič *et al.*,
-    [*Discriminative Correlation Filter with Channel and Spatial Reliability*](https://openaccess.thecvf.com/content_cvpr_2017/html/Lukezic_Discriminative_Correlation_Filter_CVPR_2017_paper.html), CVPR 2017).
-    Ce *tracker* n'est malheureusement pas disponible dans la version d'OpenCV qui tourne dans le navigateur.
-    Nous utilisons donc une méthode plus simple, qui repose sur la même idée de **corrélation** :
+    On reconnaît la masse à son **motif** (son contour sur le fond, la répartition des zones claires et sombres à
+    l'intérieur : ombre, reflet) plutôt qu'à sa couleur, par **corrélation de motif** :
 
-    1. on découpe dans la première image le **motif** $T$ (le contenu du rectangle choisi) ;
+    1. on découpe dans la première image le **motif** $T$ : la petite image contenue dans le rectangle que vous placez
+       autour de la masse ;
     2. pour chaque nouvelle image $I$, on fait glisser le motif sur toute l'image et on calcule en chaque
        position $(x, y)$ un **coefficient de corrélation normalisé** $R(x, y)$ (formule ci-dessous) ;
     3. la position du motif dans la nouvelle image est celle où $R$ est **maximal** ($R = 1$ pour une correspondance parfaite).

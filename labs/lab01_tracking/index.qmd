@@ -282,16 +282,26 @@ $$ {#eq-huygens}
 Le pendule cycloïdal est **isochrone**. Attention : c'est $s(t)$ qui est sinusoïdal, pas l'abscisse $x(t)$ mesurée dans l'image.
 
 **Pourquoi OpenCV ?** La masse est en laiton, devant des joues en bois de la même teinte : un masque de couleur retient
-les joues autant que la masse. On reconnaît donc l'objet à sa **forme** et à sa **texture**, par corrélation de motif.
-On découpe un motif $T$ autour de la masse dans la première image ; pour chaque image $I$, on cherche la position $(x, y)$
-où le coefficient de corrélation normalisé
+les joues autant que la masse. On reconnaît donc l'objet à son **motif** : son contour sur le fond et la répartition des
+zones claires et sombres à l'intérieur (ombre, reflet), par **corrélation de motif** :
+
+* le **motif** $T$ est une petite image : le rectangle de quelques dizaines de pixels de côté, qui entoure la masse,
+  découpé une fois pour toutes dans la première image du film ;
+* $I$ est l'image courante du film, dans laquelle on cherche la masse.
+
+On fait glisser le motif sur toute l'image $I$. Pour chaque position $(x, y)$ du motif, on compare ses pixels à ceux
+de la portion de $I$ qu'il recouvre, à l'aide du coefficient de corrélation normalisé
 
 $$
-R(x,y) = \frac{\sum_{x',y'} T'(x',y')\, I'(x+x', y+y')}{\sqrt{\sum_{x',y'} T'(x',y')^2 \sum_{x',y'} I'(x+x',y+y')^2}}
+R(x,y) = \frac{\sum_{x',y'} T'(x',y')\, I'(x+x', y+y')}{\sqrt{\sum_{x',y'} T'(x',y')^2 \sum_{x',y'} I'(x+x',y+y')^2}} ,
 $$ {#eq-correlation}
 
-est maximal ($T'$ et $I'$ sont le motif et la portion d'image, centrés). Il faut calculer $R$ en toutes les positions,
-pour chaque image : OpenCV le fait en code compilé (`cv2.matchTemplate`), des milliers de fois plus vite qu'une boucle Python.
+où $(x', y')$ parcourt les pixels du motif, et où $T'$ et $I'$ sont le motif et la portion d'image auxquels on a retiré
+leur valeur moyenne. $R$ vaut 1 si la portion d'image est identique au motif (à un changement de luminosité près),
+et il est proche de 0 si elle n'a rien à voir. La position de la masse dans l'image $I$ est celle où $R$ est **maximal**.
+
+Il faut calculer $R$ en toutes les positions, pour chaque image : OpenCV le fait en code compilé (`cv2.matchTemplate`),
+des milliers de fois plus vite qu'une boucle Python.
 
 **Incertitude sur la période.** On ajuste $x(t)$ par une sinusoïde de fréquence $f$ et d'amplitude $A$, par moindres carrés.
 Si les résidus forment un bruit aléatoire d'écart-type $\sigma$, indépendant d'une image à l'autre, l'incertitude-type
