@@ -27,10 +27,11 @@ def _():
     import numpy as np
     import sympy as sp
     import matplotlib.pyplot as plt
+    from matplotlib.collections import PolyCollection
     from scipy import ndimage, sparse
     from scipy.sparse.linalg import spsolve
 
-    return io, mo, ndimage, np, plt, sp, sparse, spsolve, time
+    return PolyCollection, io, mo, ndimage, np, plt, sp, sparse, spsolve, time
 
 
 @app.cell(hide_code=True)
@@ -2672,6 +2673,7 @@ def _(
     SIGMA_FILTRE,
     bruit_trou,
     contrainte_trou,
+    PolyCollection,
     descente_gradient,
     ecart_equilibre,
     maillage_o,
@@ -2830,16 +2832,78 @@ def _(
     _gfin = float(np.linalg.norm(_gradJ(_theta)))  # gradient au point final (ajoute ce point au chemin) : contrôle de convergence
     _u = _correler(nu_trou)[0]
 
-    # vérification croisée : recalage du champ de Kirsch sur le champ mesuré (moindres carrés linéaires en 1/E, tx, ty, omega)
-    _v = _p.poids > 0
-    _ux, _uy = _p.deplacement_pixels(_u)
-    _X, _Y = _p.X[_v].astype(float), _p.Y[_v].astype(float)
-    _b = np.concatenate([_ux[_v], _uy[_v]])
+    # ---- la corrélation est finie : on oublie les pixels, tout est lu sur le maillage ----
+    # Le résultat est un champ éléments finis : connu en tout point (x, y) par les fonctions de forme, avec ses dérivées exactes.
+    _xa, _ea = np.array([-1, 1, 1, -1]), np.array([-1, -1, 1, 1])
+    _xe = _noeuds[_elems]  # (n_el, 4, 2)
+    _Ue = _u[_p.dofs]
+    _UX, _UY = _Ue[:, 0::2], _Ue[:, 1::2]
+
+    def _evaluer(el, xi, eta):
+        """Champ EF dans les éléments el aux coordonnées réduites (xi, eta) : position, déplacement, gradient, aire locale (det J)."""
+        _N = 0.25 * (1 + xi[:, None] * _xa) * (1 + eta[:, None] * _ea)
+        _dxi = 0.25 * _xa * (1 + eta[:, None] * _ea)
+        _deta = 0.25 * _ea * (1 + xi[:, None] * _xa)
+        _x, _y = _xe[el, :, 0], _xe[el, :, 1]
+        _j11, _j12 = np.sum(_x * _dxi, 1), np.sum(_x * _deta, 1)
+        _j21, _j22 = np.sum(_y * _dxi, 1), np.sum(_y * _deta, 1)
+        _det = _j11 * _j22 - _j12 * _j21
+        _dX = (_j22[:, None] * _dxi - _j21[:, None] * _deta) / _det[:, None]
+        _dY = (-_j12[:, None] * _dxi + _j11[:, None] * _deta) / _det[:, None]
+        _ux_, _uy_ = _UX[el], _UY[el]
+        return {"X": np.sum(_x * _N, 1), "Y": np.sum(_y * _N, 1), "ux": np.sum(_ux_ * _N, 1), "uy": np.sum(_uy_ * _N, 1),
+                "Hxx": np.sum(_ux_ * _dX, 1), "Hxy": np.sum(_ux_ * _dY, 1), "Hyx": np.sum(_uy_ * _dX, 1), "Hyy": np.sum(_uy_ * _dY, 1),
+                "det": np.abs(_det)}
+
+    def _en_points(Xq, Yq):
+        """Champ EF aux points (Xq, Yq) : on cherche l'élément qui contient chaque point (inversion de la transformation par Newton)."""
+        _cg = _xe.mean(axis=1)
+        _cand = np.argsort((Xq[:, None] - _cg[:, 0]) ** 2 + (Yq[:, None] - _cg[:, 1]) ** 2, axis=1)[:, :12]
+        _res_el, _res_xi, _res_eta = np.zeros(Xq.size, int), np.zeros(Xq.size), np.zeros(Xq.size)
+        _trouve = np.zeros(Xq.size, bool)
+        for _k in range(_cand.shape[1]):
+            _el = _cand[:, _k]
+            _xi, _eta = np.zeros(Xq.size), np.zeros(Xq.size)
+            for _it in range(8):
+                _f = _evaluer(_el, _xi, _eta)
+                _dxi = 0.25 * _xa * (1 + _eta[:, None] * _ea)
+                _deta = 0.25 * _ea * (1 + _xi[:, None] * _xa)
+                _j11, _j12 = np.sum(_xe[_el, :, 0] * _dxi, 1), np.sum(_xe[_el, :, 0] * _deta, 1)
+                _j21, _j22 = np.sum(_xe[_el, :, 1] * _dxi, 1), np.sum(_xe[_el, :, 1] * _deta, 1)
+                _rx, _ry = Xq - _f["X"], Yq - _f["Y"]
+                _dd = _j11 * _j22 - _j12 * _j21
+                _xi, _eta = _xi + (_j22 * _rx - _j12 * _ry) / _dd, _eta + (-_j21 * _rx + _j11 * _ry) / _dd
+            _ok = ~_trouve & (np.abs(_xi) <= 1 + 1e-6) & (np.abs(_eta) <= 1 + 1e-6)
+            _res_el[_ok], _res_xi[_ok], _res_eta[_ok] = _el[_ok], _xi[_ok], _eta[_ok]
+            _trouve |= _ok
+        return _evaluer(_res_el, _res_xi, _res_eta), _trouve
+
+    # sous-cellules : chaque élément est découpé en _ns x _ns cellules (coordonnées réduites) ; leurs centres servent à tracer les
+    # cartes et à intégrer sur le domaine (poids = aire de la cellule)
+    _ns = 4
+    _bs = np.linspace(-1, 1, _ns + 1)
+    _nel = len(_elems)
+    _polys, _morceaux = [], []
+    for _i in range(_ns):
+        for _j in range(_ns):
+            _polys.append(np.stack([0.25 * (1 + _s1 * _xa) * (1 + _s2 * _ea) @ _xe for _s1, _s2 in
+                                    [(_bs[_i], _bs[_j]), (_bs[_i + 1], _bs[_j]), (_bs[_i + 1], _bs[_j + 1]), (_bs[_i], _bs[_j + 1])]], axis=1))
+            _morceaux.append(_evaluer(np.arange(_nel), np.full(_nel, 0.5 * (_bs[_i] + _bs[_i + 1])), np.full(_nel, 0.5 * (_bs[_j] + _bs[_j + 1]))))
+    _polys = np.concatenate(_polys)
+    _G = {k: np.concatenate([m[k] for m in _morceaux]) for k in _morceaux[0]}
+    _aire = _G["det"] * (2 / _ns) ** 2  # aire de chaque sous-cellule
+    _moy = lambda f: float(np.sum(f * _aire) / np.sum(_aire))  # moyenne sur le domaine maillé
+
+    # vérification croisée : recalage du champ de Kirsch sur le champ mesuré (moindres carrés linéaires en 1/E, tx, ty, omega),
+    # pondérés par l'aire : c'est une intégrale sur le domaine maillé
+    _X, _Y = _G["X"], _G["Y"]
+    _w = np.sqrt(np.r_[_aire, _aire])
+    _b = np.concatenate([_G["ux"], _G["uy"]]) * _w
     _un, _zero = np.ones(_X.size), np.zeros(_X.size)
 
     def _ajuster(nu):
         _gx, _gy = kirsch(_X, _Y, 1.0, nu, _S)  # champ pour E = 1 : u = g / E
-        _A = np.column_stack([np.r_[_gx, _gy], np.r_[_un, _zero], np.r_[_zero, _un], np.r_[-(_Y - _c[1]), _X - _c[0]]])
+        _A = np.column_stack([np.r_[_gx, _gy], np.r_[_un, _zero], np.r_[_zero, _un], np.r_[-(_Y - _c[1]), _X - _c[0]]]) * _w[:, None]
         _x, *_ = np.linalg.lstsq(_A, _b, rcond=None)
         return _x, 0.5 * np.sum((_A @ _x - _b) ** 2)
 
@@ -2851,16 +2915,26 @@ def _(
     E_kirsch = float(1 / _ajuster(nu_kirsch)[0][0])
 
     # nu « apparent » à partir des déformations moyennes, comme sur l'éprouvette lisse
-    _Hxx, _Hxy, _Hyx, _Hyy = _p.gradient_pixels(_u)
-    _lx = np.mean(np.sqrt((1 + _Hxx[_v]) ** 2 + _Hyx[_v] ** 2)) - 1
-    _ly = np.mean(np.sqrt(_Hxy[_v] ** 2 + (1 + _Hyy[_v]) ** 2)) - 1
+    _lx = _moy(np.sqrt((1 + _G["Hxx"]) ** 2 + _G["Hyx"] ** 2)) - 1
+    _ly = _moy(np.sqrt(_G["Hxy"] ** 2 + (1 + _G["Hyy"]) ** 2)) - 1
     _nu_app = float(-_ly / _lx)
 
     # profil de eps_xx sur l'axe vertical du trou (theta = ±90°), là où la concentration de contrainte est maximale
     _r = np.linspace(_a, _L, 200)
     _d = 1e-3
     _eps_kirsch = (kirsch(_c[0] + _d, _c[1] - _r, _E_vrai, _nu_vrai, _S)[0] - kirsch(_c[0] - _d, _c[1] - _r, _E_vrai, _nu_vrai, _S)[0]) / (2 * _d)
-    _axe = _v & (np.abs(_p.X - _c[0]) < 1.5)
+    # lu sur le maillage aux mêmes points, sur les deux demi-axes (au-dessus et au-dessous du trou)
+    _rq = np.linspace(_rt + 1e-3, _L - 0.5, 120)
+    _haut, _ok_h = _en_points(np.full(_rq.size, float(_c[0])), _c[1] - _rq)
+    _bas, _ok_b = _en_points(np.full(_rq.size, float(_c[0])), _c[1] + _rq)
+
+    def _carte_trou(ax, valeurs, cmap, vmin, vmax):
+        """valeurs : tableau aux centres des sous-cellules (même ordre que _polys)."""
+        _col = PolyCollection(_polys, array=valeurs, cmap=cmap, edgecolors="face", linewidths=0.2)
+        _col.set_clim(vmin, vmax)
+        ax.add_collection(_col)
+        _p.tracer_maillage(ax, couleur=(0, 0, 0, 0.12), lw=0.12)  # arêtes discrètes : on devine le maillage sans masquer la carte
+        return _col
 
     _fig, _axes = plt.subplots(2, 3, figsize=(18, 10))
     _axes = _axes[:, [0, 2, 1]]  # colonnes 0-1 : comme avant ; colonne du milieu : déplacements
@@ -2873,27 +2947,28 @@ def _(
     _ax.set_axis_off()
     _ax = _axes[0, 1]
     _ax.imshow(_I0, cmap="gray", vmin=0, vmax=1, alpha=0.35)
-    _m = _ax.imshow(_p.vers_image(_Hxx), cmap="viridis", vmin=0.0, vmax=3.2 * _S / _E_vrai)
+    _m = _carte_trou(_ax, _G["Hxx"], cmap="viridis", vmin=0.0, vmax=3.2 * _S / _E_vrai)
     plt.colorbar(_m, ax=_ax, fraction=0.046)
     _ax.set_xlim(_zoom[0], _zoom[1])
     _ax.set_ylim(_zoom[2], _zoom[3])
     _ax.set_title("$\\varepsilon_{xx}$ mesuré")
     _ax.set_axis_off()
     # déplacements mesurés, translation d'ensemble retirée (sinon elle masque tout : environ 3 px)
-    _ux, _uy = _p.deplacement_pixels(_u)
-    for _ax, _comp, _nom in ((_axes[0, 2], _ux, "u_x"), (_axes[1, 2], _uy, "u_y")):
-        _cent = _comp - _comp[_v].mean()
-        _lim = np.abs(_cent[_v]).max()
+    for _ax, _nom in ((_axes[0, 2], "u_x"), (_axes[1, 2], "u_y")):
+        _comp = _G[_nom.replace("_", "")]
+        _cent = _comp - _moy(_comp)
+        _lim = np.abs(_cent).max()
         _ax.imshow(_I0, cmap="gray", vmin=0, vmax=1, alpha=0.35)
-        _m = _ax.imshow(_p.vers_image(_cent), cmap="RdBu_r", vmin=-_lim, vmax=_lim)
+        _m = _carte_trou(_ax, _cent, cmap="RdBu_r", vmin=-_lim, vmax=_lim)
         plt.colorbar(_m, ax=_ax, fraction=0.046, label="px")
         _ax.set_xlim(_zoom[0], _zoom[1])
         _ax.set_ylim(_zoom[2], _zoom[3])
-        _ax.set_title(f"${_nom}$ mesuré, moins sa moyenne ({_comp[_v].mean():+.2f} px)")
+        _ax.set_title(f"${_nom}$ mesuré, moins sa moyenne ({_moy(_comp):+.2f} px)")
         _ax.set_axis_off()
     _ax = _axes[1, 0]
     _ax.plot(_r / _a, _eps_kirsch * 1e3, "k-", lw=2, label="Kirsch (valeurs vraies)")
-    _ax.plot(np.abs(_p.Y[_axe] - _c[1]) / _a, _Hxx[_axe] * 1e3, ".", ms=4, color="#e6007e", alpha=0.6, label="DIC")
+    _ax.plot(_rq[_ok_h] / _a, _haut["Hxx"][_ok_h] * 1e3, "-", lw=1.5, color="#e6007e", label="DIC, lu sur le maillage (au-dessus)")
+    _ax.plot(_rq[_ok_b] / _a, _bas["Hxx"][_ok_b] * 1e3, "--", lw=1.5, color="#00a3e0", label="DIC, lu sur le maillage (au-dessous)")
     _ax.axvline(1, color="#999999", lw=0.8)
     _ax.set_xlabel("distance au centre du trou $r / a$ (axe vertical)")
     _ax.set_ylabel("$\\varepsilon_{xx}$ (‰)")
@@ -2916,30 +2991,30 @@ def _(
     _fig.subplots_adjust(left=0.04, right=0.97, bottom=0.06, top=0.95, wspace=0.3, hspace=0.25)  # marges fixes : la figure ne bouge pas avec S
 
     # contraintes : loi de Hooke (contraintes planes) avec (E, nu) identifiés, sur le maillage qui épouse le trou
-    _exy = 0.5 * (_Hxy + _Hyx)
-    _sxx = E_trou / (1 - nu_trou**2) * (_Hxx + nu_trou * _Hyy)
-    _syy = E_trou / (1 - nu_trou**2) * (_Hyy + nu_trou * _Hxx)
-    _sxy = E_trou / (1 + nu_trou) * _exy
-    _th = np.arctan2(_p.Y - _c[1], _p.X - _c[0])
-    _stt = _sxx * np.sin(_th) ** 2 + _syy * np.cos(_th) ** 2 - 2 * _sxy * np.sin(_th) * np.cos(_th)  # contrainte orthoradiale
-    _rp = np.hypot(_p.X - _c[0], _p.Y - _c[1])
-    _bord = (_p.poids > 0) & (_rp < _a + 6)  # premier anneau de pixels mesurés autour du trou
-    _rm = float(np.mean(_rp[_bord]))
     _tk = np.linspace(-np.pi, np.pi, 361)
-    _kirsch_tt = _S / 2 * (1 + _a**2 / _rm**2) - _S / 2 * (1 + 3 * _a**4 / _rm**4) * np.cos(2 * _tk)
     _fig2, (_b1, _b2) = plt.subplots(1, 2, figsize=(14, 4.8), gridspec_kw={"width_ratios": [1, 1.5]})
-    _m = _b1.imshow(_p.vers_image(_stt) / _S, cmap="RdBu_r", vmin=-3, vmax=3)
+    _tg = np.arctan2(_G["Y"] - _c[1], _G["X"] - _c[0])
+    _eg = 0.5 * (_G["Hxy"] + _G["Hyx"])
+    _sxg = E_trou / (1 - nu_trou**2) * (_G["Hxx"] + nu_trou * _G["Hyy"])
+    _syg = E_trou / (1 - nu_trou**2) * (_G["Hyy"] + nu_trou * _G["Hxx"])
+    _sttg = _sxg * np.sin(_tg) ** 2 + _syg * np.cos(_tg) ** 2 - 2 * E_trou / (1 + nu_trou) * _eg * np.sin(_tg) * np.cos(_tg)
+    # profil au bord : points du champ éléments finis tous à la même distance du centre (première rangée de sous-cellules
+    # des éléments qui touchent le trou), pour comparer à Kirsch au même rayon : sigma_tt varie très vite près du bord.
+    _rg = np.hypot(_G["X"] - _c[0], _G["Y"] - _c[1])
+    _bord = _rg < _rg.min() + 0.2
+    _rm = float(np.mean(_rg[_bord]))
+    _m = _carte_trou(_b1, _sttg / _S, cmap="RdBu_r", vmin=-3, vmax=3)
     plt.colorbar(_m, ax=_b1, fraction=0.046, label="$\\sigma_{\\theta\\theta} / S$")
+    _b1.set_aspect("equal")
     _b1.set_xlim(_zoom[0], _zoom[1])
     _b1.set_ylim(_zoom[2], _zoom[3])
     _b1.set_title("Contrainte orthoradiale reconstruite")
     _b1.set_axis_off()
-    _b2.plot(np.degrees(_th[_bord]), _stt[_bord] / _S, ".", ms=2, color="#e6007e", alpha=0.25, label="DIC + loi de Hooke identifiée (pixels)")
-    _bins = np.linspace(-np.pi, np.pi, 25)
-    _ib = np.digitize(_th[_bord], _bins) - 1
-    _moy = np.array([np.mean(_stt[_bord][_ib == _j]) if np.any(_ib == _j) else np.nan for _j in range(24)])
-    _b2.plot(np.degrees(0.5 * (_bins[1:] + _bins[:-1])), _moy / _S, "o-", color="#e6007e", label="moyenne par secteur de 15°")
-    _b2.plot(np.degrees(_tk), _kirsch_tt / _S, "k-", lw=2, label=f"Kirsch à r = {_rm / _a:.2f} a")
+    _kirsch_tt = _S / 2 * (1 + _a**2 / _rm**2) - _S / 2 * (1 + 3 * _a**4 / _rm**4) * np.cos(2 * _tk)
+    _ordre = np.argsort(_tg[_bord])
+    _b2.plot(np.degrees(_tg[_bord][_ordre]), _sttg[_bord][_ordre] / _S, ".-", ms=3, lw=0.8, color="#e6007e",
+             label=f"DIC + loi de Hooke identifiée, à r = {_rm / _a:.3f} a")
+    _b2.plot(np.degrees(_tk), _kirsch_tt / _S, "k-", lw=2, label=f"Kirsch à r = {_rm / _a:.3f} a")
     _b2.set_xlabel("angle θ autour du trou (°), 0° = direction de traction")
     _b2.set_ylabel("$\\sigma_{\\theta\\theta} / S$")
     _b2.set_title("Contrainte au bord du trou")
@@ -2947,7 +3022,7 @@ def _(
     _b2.legend(fontsize=8)
     _b2.grid(alpha=0.3)
     _fig2.subplots_adjust(left=0.03, right=0.98, bottom=0.14, top=0.9, wspace=0.3)
-    _kmax = float(np.mean(_stt[_bord & (np.abs(np.cos(_th)) < 0.2)] / _S))
+    _kmax = float(np.mean(_sttg[_bord & (np.abs(np.cos(_tg)) < 0.1)] / _S))
 
     mo.vstack(
         [
@@ -2962,13 +3037,15 @@ def _(
             ),
             mo.md(r"""
             **Des déplacements aux contraintes.** Une fois $(E, \nu)$ identifiés, la loi de Hooke transforme le champ de déformation
-            mesuré en **champ de contrainte**, en chaque pixel. Avec le maillage qui épouse le trou, ce champ est connu jusqu'au bord
+            mesuré en **champ de contrainte**. Une fois la corrélation finie, on oublie les pixels : le résultat est un champ éléments finis,
+            connu en tout point du maillage avec ses dérivées exactes, et toutes les cartes et courbes ci-dessus sont lues sur lui.
+            Avec le maillage qui épouse le trou, ce champ est connu jusqu'au bord
             libre, là où la contrainte est maximale et où une rupture s'amorcerait : on lit directement le facteur de concentration de contrainte.
             """),
             _fig2,
             mo.md(f"Au bord du trou, perpendiculairement à la traction ($\\theta = \\pm 90°$) : "
                   f"$\\sigma_{{\\theta\\theta}} / S \\approx$ **{_kmax:.2f}** (Kirsch : 3 au bord, "
-                  f"{(1 + _a**2 / _rm**2) / 2 + (1 + 3 * _a**4 / _rm**4) / 2:.2f} à la distance moyenne du premier anneau de pixels)."),
+                  f"{(1 + _a**2 / _rm**2) / 2 + (1 + 3 * _a**4 / _rm**4) / 2:.2f} à cette distance du centre)."),
         ]
     )
     return
@@ -2986,9 +3063,9 @@ def _(mo):
     15. **Maillage.** Comparez le profil de $\varepsilon_{xx}$ le long de l'axe vertical du trou à la solution de Kirsch. Jusqu'où
         la mesure va-t-elle ? Que deviendrait-elle avec un maillage carré régulier, dont il faudrait retirer les éléments qui touchent le trou ?
         Pourquoi l'écart à l'équilibre peut-il être pris très fort sans biaiser $(E, \nu)$, alors qu'une énergie élastique aussi forte le ferait ?
-    16. **Contraintes.** Avec $(E, \nu)$ identifiés, retrouvez-vous la concentration de contrainte au bord du trou ? D'où vient la dispersion
-        des points ? Qu'est-ce qui, dans la formulation par éléments finis, permet de passer en chaque pixel des déplacements mesurés
-        aux contraintes ?
+    16. **Contraintes.** Avec $(E, \nu)$ identifiés, retrouvez-vous la concentration de contrainte au bord du trou ? Pourquoi faut-il comparer
+        à rayon fixé ? Qu'est-ce qui, dans la formulation par éléments finis, permet de lire les contraintes en n'importe quel point,
+        indépendamment des pixels ?
     17. Quelles hypothèses du modèle de Kirsch pourraient être fausses sur une vraie plaque trouée (largeur finie, plasticité près du trou,
         trou mal centré) ? Lesquelles touchent le recalage de Kirsch, et lesquelles l'identification par descente de gradient ?
     """)
@@ -3031,11 +3108,13 @@ def _(mo):
             donc pour le champ de Kirsch quel que soit $E$ : il ne filtre que ce qui n'est pas équilibré, c'est-à-dire le bruit.
             C'est une régularisation qui suppose seulement l'élasticité, pas la valeur des modules. La descente de gradient donne
             $E \approx 207$ GPa et $\nu \approx 0{,}30$, le recalage de Kirsch $E \approx 207$ GPa et $\nu \approx 0{,}29$.
-        16. Oui : sur le premier anneau de pixels mesurés (r ≈ 1,11 a), la moyenne de $\sigma_{\theta\theta}/S$ à $\theta = \pm 90°$ vaut environ 2,4,
-            comme selon Kirsch à cette distance (3 au bord exact). La dispersion vient du bruit des images, amplifié par la dérivation
-            (une contrainte est une déformation, donc une dérivée du déplacement) et par la petite taille des éléments près du trou ;
-            moyenner par secteur angulaire la réduit. Le déplacement mesuré est un champ éléments finis **continu**, défini en chaque pixel
-            avec ses dérivées exactes (celles des fonctions de forme) : la loi de Hooke s'y applique directement, comme dans un calcul de structure.
+        16. Oui : au plus près du bord (r ≈ 1,02 a), $\sigma_{\theta\theta}/S$ vaut environ 2,9 à $\theta = \pm 90°$, pour 2,85 selon Kirsch
+            à cette distance (3 au bord exact), et environ $-0{,}9$ dans la direction de traction. L'écart à Kirsch est d'environ 0,06 $S$
+            (écart-type) : grâce à l'écart à l'équilibre, le bruit des images, amplifié par la dérivation (une contrainte est une dérivée
+            du déplacement), reste faible. Il faut comparer à **rayon fixé** : $\sigma_{\theta\theta}$ passe de 3 à 2,1 entre $r = a$ et $1{,}2\,a$,
+            si bien que des points pris à des distances différentes (des pixels entre $a$ et $a + 6$ px, par exemple) paraîtraient très dispersés.
+            Le déplacement mesuré est un champ éléments finis **continu**, défini partout avec ses dérivées exactes (celles des fonctions de forme) :
+            on l'évalue où l'on veut, ici sur un cercle, et la loi de Hooke s'y applique directement, comme dans un calcul de structure.
         17. Largeur finie (le champ de Kirsch suppose une plaque infinie), plasticité locale (contrainte triple de $S$ au bord du trou),
             position et rayon du trou, conditions aux limites. Le recalage de Kirsch les subit toutes : il compare le champ mesuré à la formule.
             L'identification par descente de gradient n'utilise que l'élasticité (dans l'écart à l'équilibre), la géométrie réelle (le maillage
