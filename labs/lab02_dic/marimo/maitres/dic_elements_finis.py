@@ -297,10 +297,13 @@ def _(mo):
 
     On note $I_0$ l'image de référence et $I_t$ l'image courante. Comme en mécanique des milieux continus, on décrit le mouvement
     par la **transformation** $\boldsymbol{\varphi}$, qui envoie le point $\boldsymbol{X}$ de la configuration de référence en
+
     $$\boldsymbol{x} = \boldsymbol{\varphi}(\boldsymbol{X}) = \boldsymbol{X} + \boldsymbol{u}(\boldsymbol{X}),
     \qquad \boldsymbol{F} = \nabla\boldsymbol{\varphi} = \boldsymbol{1} + \nabla\boldsymbol{u}.$$
+
     On cherche le déplacement $\boldsymbol{u}$, défini sur la zone d'intérêt $\Omega$ de la **configuration de référence**
     (description lagrangienne), qui minimise
+
     $$\Pi[\boldsymbol{u}] \;=\; \underbrace{\frac{1}{\langle \|\nabla I_0\|^2 \rangle}\int_\Omega \frac{1}{2}\Big(I_0(\boldsymbol{X}) - I_t\big(\boldsymbol{\varphi}(\boldsymbol{X})\big)\Big)^2 \,\mathrm{d}\boldsymbol{X}}_{\Pi_{\text{img}} : \text{ énergie image}}
     \;+\; \alpha \underbrace{\int_\Omega \psi_{\text{reg}}(\nabla \boldsymbol{u}) \,\mathrm{d}\boldsymbol{X}}_{\Pi_{\text{reg}} : \text{ régularisation}}.$$
 
@@ -457,10 +460,14 @@ def _(mo):
 
     La zone d'intérêt est découpée en carrés de $h \times h$ pixels (éléments **Q4** bilinéaires).
     Dans chaque élément, le déplacement au pixel $p$ s'écrit à partir des déplacements des 4 nœuds :
+
     $$u_x(p) = \sum_{a=1}^{4} N_a(p)\,U_{2a-2}, \qquad u_y(p) = \sum_{a=1}^{4} N_a(p)\,U_{2a-1}, \qquad
     N_a(\xi, \eta) = \tfrac14 (1 + \xi\,\xi_a)(1 + \eta\,\eta_a),$$
+
     avec $\boldsymbol{U}_e = (U_0, \dots, U_7) = (u_{x,1}, u_{y,1}, \dots, u_{x,4}, u_{y,4})$. Le gradient du déplacement est
+
     $$H_{ij} = u_{i,j} = \frac{\partial u_i}{\partial X_j} = \sum_a U_{a,i}\, N_{a,j},$$
+
     où l'on note, comme en mécanique des milieux continus, la dérivation par une virgule : $f_{,j} = \partial f / \partial X_j$.
 
     Comme le maillage est régulier, les valeurs de $N_a$ et de $\nabla N_a$ aux pixels sont **les mêmes pour tous les éléments** :
@@ -593,6 +600,7 @@ def _(mo):
     le résidu image au pixel, de sorte que $\psi_{\text{img}} = \frac12 r^2$. Seule l'image courante dépend des inconnues, à travers
     $\boldsymbol{\varphi}$, avec $\partial \varphi_i / \partial U_{bk} = N_b\,\delta_{ik}$ ($U_{bk}$ : déplacement du nœud $b$ dans la direction $k$).
     La dérivée de la fonction composée donne
+
     $$\frac{\partial r}{\partial U_{bk}} = -\,I_{t,i}\big(\boldsymbol{\varphi}\big)\,\frac{\partial \varphi_i}{\partial U_{bk}} = -\,I_{t,k}\, N_b .$$
 
     **Où intervient la dérivée de l'image.** Le gradient $\nabla I_t$, évalué en $\boldsymbol{\varphi}(\boldsymbol{X})$,
@@ -618,6 +626,7 @@ def _(mo):
     ### TODO 1 : densité d'énergie image
     Avec les symboles fournis (`I0_s` pour $I_0(\boldsymbol{X})$, `phi_x`, `phi_y` pour les composantes de
     $\boldsymbol{\varphi}(\boldsymbol{X}) = \boldsymbol{X} + \boldsymbol{u}(\boldsymbol{X})$, et la fonction abstraite `I_t`), écrivez
+
     $$\psi_{\text{img}} = \frac12\Big(I_0(\boldsymbol{X}) - I_t\big(\varphi_x(\boldsymbol{X}),\; \varphi_y(\boldsymbol{X})\big)\Big)^2.$$
     """)
     return
@@ -751,13 +760,16 @@ def _(mo):
 
     **Ce que calcule SymPy à partir de votre énergie.** Pour l'élasticité linéaire, $\boldsymbol{\varepsilon}$ est linéaire en $\boldsymbol{U}_e$,
     $\boldsymbol{\varepsilon} = \boldsymbol{B}\,\boldsymbol{U}_e$ (en notation de Voigt), et
+
     $$R_i = \frac{\partial \psi_{\text{reg}}}{\partial U_i} = \boldsymbol{\sigma} : \frac{\partial \boldsymbol{\varepsilon}}{\partial U_i}
     \quad\Longrightarrow\quad \boldsymbol{R}_e = \boldsymbol{B}^T\boldsymbol{\sigma}, \qquad
     \boldsymbol{K}_e = \frac{\partial^2 \psi_{\text{reg}}}{\partial \boldsymbol{U}_e^2} = \boldsymbol{B}^T \boldsymbol{C}\, \boldsymbol{B} :$$
+
     on retrouve la matrice de rigidité élémentaire classique, sommée ici sur les pixels de l'élément.
 
     ### TODO 2 : élasticité linéaire
     Complétez `psi_elastique_lineaire(H, lam, mu)` :
+
     $$\boldsymbol{\varepsilon} = \frac12\big(\boldsymbol{H} + \boldsymbol{H}^T\big), \qquad
     \psi_{\text{reg}} = \frac{\lambda}{2}\big(\operatorname{tr}\boldsymbol{\varepsilon}\big)^2 + \mu\, \boldsymbol{\varepsilon} : \boldsymbol{\varepsilon}.$$
 
@@ -1299,7 +1311,7 @@ def _(I0_ref, It_seq, amplification, image_affichee, mo, np, plt, resultats):
     (_It,) = _p.interpoler(_u, avec_gradient=False) if _k >= 0 else (_p.I0,)
     _ext = [_p.X.min() - 0.5, _p.X.max() + 0.5, _p.Y.max() + 0.5, _p.Y.min() - 0.5]
 
-    _fig, _axes = plt.subplots(2, 3, figsize=(14, 8.5))
+    _fig, _axes = plt.subplots(2, 3, figsize=(14, 6))
     _ax = _axes[0, 0]
     _ax.imshow(It_seq[_k] if _k >= 0 else I0_ref, cmap="gray", vmin=0, vmax=1)
     _p.tracer_maillage(_ax, _u, lw=0.6, amplification=amplification.value)
@@ -1311,7 +1323,7 @@ def _(I0_ref, It_seq, amplification, image_affichee, mo, np, plt, resultats):
         _im = ax.imshow(_p.vers_image(valeurs), extent=_ext, cmap=cmap, vmin=vmin, vmax=vmax)
         ax.set_title(titre)
         ax.set_axis_off()
-        plt.colorbar(_im, ax=ax, fraction=0.046)
+        plt.colorbar(_im, ax=ax, fraction=0.046, shrink=0.7)
 
     _carte(_axes[0, 1], _ux, "$u_x$ (px)")
     _carte(_axes[0, 2], _uy, "$u_y$ (px)")
@@ -1319,7 +1331,8 @@ def _(I0_ref, It_seq, amplification, image_affichee, mo, np, plt, resultats):
     _carte(_axes[1, 1], _ly, "Allongement relatif $\\lambda_y - 1$")
     _rl = max(np.abs(_p.I0 - _It).max(), 1e-3)
     _carte(_axes[1, 2], np.abs(_p.I0 - _It), "Résidu image $|I_0 - I_t(\\varphi(X))|$", cmap="inferno", vmin=0, vmax=_rl)
-    _fig.tight_layout()
+    # marges fixes (pas de tight_layout) : les cadres ne bougent pas quand on change d'image
+    _fig.subplots_adjust(left=0.01, right=0.95, bottom=0.02, top=0.93, wspace=0.2, hspace=0.15)
     mo.vstack([mo.hstack([image_affichee, amplification], justify="start", gap=2), _fig])
     return
 
@@ -1386,7 +1399,7 @@ def _(It_seq, amplification, depart_nul, historique_vu, image_affichee, iteratio
     _vmax = max(float(np.percentile(np.abs(_p.I0 - _It0), 99)), 1e-3)
     _imr = _ax.imshow(_p.vers_image(np.abs(_p.I0 - _It)), cmap="inferno", vmin=0, vmax=_vmax,
                       extent=[_x0 - 0.5, _x1 + 0.5, _y1 + 0.5, _y0 - 0.5])
-    plt.colorbar(_imr, ax=_ax, fraction=0.046)
+    plt.colorbar(_imr, ax=_ax, fraction=0.046, shrink=0.7)
     _ax.set_title(f"Résidu $|I_0 - I_t(\\varphi(X))|$ (RMS {np.sqrt(np.mean((_p.I0 - _It) ** 2)):.3f})")
     _ax.set_axis_off()
     _ax = _axes[2]
@@ -1401,7 +1414,8 @@ def _(It_seq, amplification, depart_nul, historique_vu, image_affichee, iteratio
     _ax.set_title("Énergies au fil des itérations")
     _ax.legend(fontsize=8)
     _ax.grid(alpha=0.3, which="both")
-    _fig.tight_layout()
+    # marges fixes (pas de tight_layout) : les cadres ne bougent pas d'une itération ou d'une image à l'autre
+    _fig.subplots_adjust(left=0.01, right=0.98, bottom=0.12, top=0.9, wspace=0.3)
     mo.vstack([iteration, mo.hstack([image_affichee, amplification, depart_nul], justify="start", gap=2), _fig])
     return
 
@@ -1415,8 +1429,10 @@ def _(mo):
     En grandes transformations, on mesure l'allongement d'une fibre matérielle initialement parallèle à $\boldsymbol{e}_x$ par
     l'**élongation** $\lambda_x = \|\boldsymbol{F}\,\boldsymbol{e}_x\|$, avec $\boldsymbol{F} = \boldsymbol{I} + \boldsymbol{H}$ le gradient de la transformation.
     La **déformation nominale** (celle de l'essai de traction classique : allongement / longueur initiale) est
+
     $$\varepsilon_{xx} = \lambda_x - 1 = \sqrt{(1 + H_{xx})^2 + H_{yx}^2} - 1, \qquad
     \varepsilon_{yy} = \lambda_y - 1 = \sqrt{H_{xy}^2 + (1 + H_{yy})^2} - 1.$$
+
     Contrairement à $H_{xx}$, ces quantités ne sont pas modifiées par une rotation de l'éprouvette dans les mors.
 
     ### TODO 3 : déformations moyennes
@@ -1501,8 +1517,10 @@ def _(mo):
     ## 11. Identification de $(E, \nu)$
 
     On cherche les paramètres $\boldsymbol{\theta} = (E, \nu)$ qui expliquent au mieux les $n$ paliers mesurés, au sens des moindres carrés :
+
     $$J(E, \nu) = \sum_{k=1}^{n} \underbrace{\frac12\left(\frac{E\,\varepsilon_{xx,k} - F_k / S_0}{\sigma_{\text{réf}}}\right)^2 +
     \frac12\left(\frac{\varepsilon_{yy,k} + \nu\,\varepsilon_{xx,k}}{\varepsilon_{\text{réf}}}\right)^2}_{j_k}.$$
+
     Les échelles $\sigma_{\text{réf}}$ et $\varepsilon_{\text{réf}}$ (la plus grande contrainte et la plus grande déformation mesurées)
     rendent les deux termes sans dimension et comparables.
 
@@ -1669,16 +1687,20 @@ def _(mo):
     À l'optimum, le gradient est nul : $\nabla_{\boldsymbol\theta} J(\boldsymbol\theta^*, \boldsymbol p) = \boldsymbol 0$, où $\boldsymbol p$ rassemble
     les données ($w$, $e$, les efforts $F_k$ et les déformations mesurées). Si une donnée varie de $\mathrm{d}p$, l'optimum se déplace
     de façon à garder ce gradient nul. En dérivant cette condition (théorème des fonctions implicites) :
+
     $$\underbrace{\frac{\partial^2 J}{\partial \boldsymbol\theta^2}}_{\boldsymbol{\mathcal H}}\,\frac{\mathrm{d}\boldsymbol\theta^*}{\mathrm{d}\boldsymbol p} +
     \frac{\partial^2 J}{\partial \boldsymbol\theta\, \partial \boldsymbol p} = \boldsymbol 0
     \quad\Longrightarrow\quad
     \frac{\mathrm{d}\boldsymbol\theta^*}{\mathrm{d}\boldsymbol p} = -\,\boldsymbol{\mathcal H}^{-1}\,\frac{\partial^2 J}{\partial \boldsymbol\theta\, \partial \boldsymbol p}.$$
+
     Toutes ces dérivées sont obtenues par SymPy à partir de **votre** fonction coût. Vérification immédiate :
     comme $E \propto 1/(w\,e)$, on doit trouver $\frac{w}{E}\frac{\partial E}{\partial w} = -1$.
 
     ### 12.2 Budget d'incertitude
     Si les données sont indépendantes, d'incertitudes-types $u(p_i)$, la loi de propagation (GUM) donne
+
     $$u(E)^2 = \sum_i \left(\frac{\partial E}{\partial p_i}\right)^2 u(p_i)^2.$$
+
     Réglez l'incertitude de chaque source ci-dessous. Pour la DIC, l'incertitude sur la déformation moyenne peut être estimée
     en corrélant deux images prises sans chargement ou, sur images synthétiques, en comparant aux valeurs imposées.
     """)
@@ -1953,7 +1975,9 @@ def _(mo):
     ### 14.2 L'incertitude de mesure, sans essai supplémentaire
     Toutes les inconnues nodales sont déterminées **ensemble**, par un seul système $\boldsymbol K\,\delta\boldsymbol U = -\boldsymbol R$.
     Un bruit d'écart-type $\sigma_r$ sur le résidu image se propage donc linéairement aux déplacements, avec la **matrice de covariance**
+
     $$\boldsymbol C_U = \frac{\sigma_r^2}{\langle\|\nabla I_0\|^2\rangle}\;\boldsymbol K^{-1}\,\boldsymbol K_{\text{img}}\,\boldsymbol K^{-1},$$
+
     où $\boldsymbol K_{\text{img}}$ est la part image de la tangente (sans régularisation). La diagonale de $\boldsymbol C_U$ donne
     l'incertitude-type de chaque déplacement nodal ; les termes hors diagonale disent comment les erreurs de nœuds voisins sont
     **corrélées**. Toute grandeur linéaire en $\boldsymbol U$, $q = \boldsymbol g\cdot\boldsymbol U$ (une déformation moyenne,
@@ -2268,15 +2292,19 @@ def _(mo):
 
     On considère une **plaque trouée** (trou de rayon $a$) en traction sous la contrainte lointaine $S$. Pour une plaque grande
     devant le trou, en contraintes planes, le champ de déplacement est connu (**solution de Kirsch**) :
+
     $$u_r = \frac{S}{4G}\left[r\left(\frac{\kappa - 1}{2} + \cos 2\theta\right) + \frac{a^2}{r}\big(1 + (1+\kappa)\cos 2\theta\big) -
     \frac{a^4}{r^3}\cos 2\theta\right],\qquad
     u_\theta = \frac{S}{4G}\left[(1 - \kappa)\frac{a^2}{r} - r - \frac{a^4}{r^3}\right]\sin 2\theta,$$
+
     avec $G = \frac{E}{2(1+\nu)}$ et $\kappa = \frac{3 - \nu}{1 + \nu}$. Loin du trou, on retrouve la traction uniforme ; près du trou,
     la concentration de contrainte (facteur 3) et la forme du champ dépendent de $\nu$.
 
     **Identification sur le champ (recalage).** On cherche $(E, \nu)$ et un mouvement de corps rigide
     $(t_x, t_y, \omega)$ qui rapprochent au mieux le champ de Kirsch du champ mesuré, au sens des moindres carrés sur tous les pixels :
+
     $$J(E, \nu, t_x, t_y, \omega) = \frac12 \sum_{p} \big\|\boldsymbol{u}^{\text{DIC}}(p) - \boldsymbol{u}^{\text{Kirsch}}(p; E, \nu) - \boldsymbol{u}^{\text{rigide}}(p; t_x, t_y, \omega)\big\|^2 .$$
+
     Pour $\nu$ fixé, le modèle est **linéaire** en $(1/E, t_x, t_y, \omega)$ : ces quatre paramètres s'obtiennent par moindres carrés
     linéaires, et il ne reste qu'à minimiser la fonction d'une variable $J(\nu)$, que l'on trace.
 
@@ -2635,7 +2663,7 @@ def _(
     _ax.set_title("Fonction coût du recalage")
     _ax.legend(fontsize=8)
     _ax.grid(alpha=0.3, which="both")
-    _fig.tight_layout()
+    _fig.subplots_adjust(left=0.04, right=0.97, bottom=0.06, top=0.95, wspace=0.3, hspace=0.25)  # marges fixes : la figure ne bouge pas avec S
 
     # contraintes : loi de Hooke (contraintes planes) avec (E, nu) identifiés, sur le maillage qui épouse le trou
     _exy = 0.5 * (_Hxy + _Hyx)
@@ -2668,7 +2696,7 @@ def _(
     _b2.set_xticks(range(-180, 181, 45))
     _b2.legend(fontsize=8)
     _b2.grid(alpha=0.3)
-    _fig2.tight_layout()
+    _fig2.subplots_adjust(left=0.03, right=0.98, bottom=0.14, top=0.9, wspace=0.3)
     _kmax = float(np.mean(_stt[_bord & (np.abs(np.cos(_th)) < 0.2)] / _S))
 
     mo.vstack(
