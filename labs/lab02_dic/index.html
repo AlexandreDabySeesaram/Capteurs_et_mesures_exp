@@ -660,14 +660,14 @@ window.Quarto = {
 <li><strong>Énergies</strong> (~30 min) : énergie image (TODO 1) et énergie de régularisation élastique (TODO 2) écrites avec SymPy ; résidu et tangente en sont déduits automatiquement.</li>
 <li><strong>Corrélation</strong> (~15 min) : Newton avec recherche linéaire sur toute la séquence d’images, analyse des champs mesurés.</li>
 <li><strong>Post-traitement et identification</strong> (~35 min) : déformations moyennes (TODO 3), fonction coût (TODO 4) et descente de gradient (TODO 5).</li>
-<li><strong>Incertitudes</strong> (~25 min) : sensibilités symboliques, budget d’incertitude, influence de <span class="math inline">\(\alpha\)</span> et <span class="math inline">\(h\)</span> sur le module identifié, puis cas d’une fissure que la cinématique continue ne peut pas capter.</li>
+<li><strong>Incertitudes</strong> (~25 min) : sensibilités symboliques, budget d’incertitude, influence de <span class="math inline">\(\alpha\)</span> et <span class="math inline">\(h\)</span> sur le module identifié, exploitation du champ éléments finis (résidu image, incertitude de mesure tirée de la matrice tangente, équilibre section par section), puis cas d’une fissure que la cinématique continue ne peut pas capter.</li>
 <li><strong>Bonus : plaque trouée</strong> : identification de <span class="math inline">\(\nu\)</span> sur un champ hétérogène, comparé à la solution de Kirsch.</li>
 </ol>
 <p>Dans le notebook, les cellules marquées <strong>TODO</strong> sont à compléter ; des indices et des vérifications automatiques vous guident.</p>
 </section>
 <section id="rendu" class="level2">
 <h2 class="anchored" data-anchor-id="rendu">Rendu</h2>
-<p>Enregistrez votre travail avec <code>Ctrl/Cmd + S</code>, puis téléchargez le notebook (menu ☰ → <em>Export…</em> → <em>Python</em> → <em>Export notebook source</em>). Renommez le fichier <code>NOM_Prenom_TP2.py</code> et déposez-le à l’endroit indiqué par votre enseignant. Indiquez dans votre rendu les valeurs de <span class="math inline">\(E\)</span> et de <span class="math inline">\(\nu\)</span> avec leur incertitude élargie, et la source d’incertitude dominante.</p>
+<p>Enregistrez votre travail avec <code>Ctrl/Cmd + S</code>, puis téléchargez le notebook (menu <iconify-icon role="img" inline="" icon="fa6-solid:bars" aria-label="Icon bars from fa6-solid Iconify.design set." title="Icon bars from fa6-solid Iconify.design set."></iconify-icon> → <em>Export…</em> → <em>Python</em> → <em>Export notebook source</em>). Renommez le fichier <code>NOM_Prenom_TP2.py</code> et déposez-le à l’endroit indiqué par votre enseignant. Indiquez dans votre rendu les valeurs de <span class="math inline">\(E\)</span> et de <span class="math inline">\(\nu\)</span> avec leur incertitude élargie, et la source d’incertitude dominante.</p>
 </section>
 <section id="pour-aller-plus-loin" class="level2">
 <h2 class="anchored" data-anchor-id="pour-aller-plus-loin">Pour aller plus loin</h2>
