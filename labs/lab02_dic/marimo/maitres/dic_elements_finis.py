@@ -874,18 +874,19 @@ def _(REGULARISATIONS, mo):
     choix_reg = mo.ui.dropdown(options=list(REGULARISATIONS), value=list(REGULARISATIONS)[0], label="Régularisation")
     alpha = mo.ui.slider(steps=[0.0, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0], value=0.1, label="Poids α (px²)", show_value=True)
     nu_reg = mo.ui.slider(0.0, 0.49, value=0.3, step=0.01, label="ν de la régularisation", show_value=True)
+    poids_eq = mo.ui.slider(steps=[0.0, 1e2, 1e3, 1e4, 1e5], value=1e4, label="Poids de l'écart à l'équilibre α_eq", show_value=True)
     taille_elem = mo.ui.dropdown(options={str(_h): _h for _h in (6, 8, 10, 12, 15, 20, 24, 30)}, value="15", label="Taille des éléments h (px)")
     SIGMA_FILTRE = 0.0  # filtre gaussien (px) : non utilisé, voir la remarque de la partie 3
     extrapoler = mo.ui.checkbox(value=True, label="Initialiser par extrapolation des deux images précédentes")
     panneau = mo.vstack(
         [
             mo.hstack([choix_reg, alpha, nu_reg], justify="start", gap=2),
-            taille_elem,
+            mo.hstack([poids_eq, taille_elem], justify="start", gap=2),
             extrapoler,
         ]
     )
     panneau
-    return SIGMA_FILTRE, alpha, choix_reg, extrapoler, nu_reg, panneau, taille_elem
+    return SIGMA_FILTRE, alpha, choix_reg, extrapoler, nu_reg, panneau, poids_eq, taille_elem
 
 
 @app.cell(hide_code=True)
@@ -931,10 +932,54 @@ def _(mo):
 
     La classe `ProblemeDIC` prépare une paire d'images $(I_0, I_t)$ et sait calculer, pour un vecteur nodal $\boldsymbol{U}$ :
 
-    * `energie(U)` : $\Pi = \Pi_{\text{img}} + \alpha\,\Pi_{\text{reg}}$ (somme des densités sur tous les pixels) ;
+    * `energie(U)` : $\Pi = \Pi_{\text{img}} + \alpha\,\Pi_{\text{reg}} + \alpha_{\text{eq}}\,\Pi_{\text{eq}}$
+      (les deux premiers termes sont des sommes de densités sur tous les pixels) ;
     * `residu_tangente(U)` : le résidu global $\boldsymbol{R} = \partial\Pi/\partial\boldsymbol{U}$ et la tangente
       $\boldsymbol{K}$, assemblés à partir des fonctions compilées (somme sur les pixels de chaque élément,
       puis matrice creuse `scipy.sparse`).
+
+    Le dernier terme, l'**écart à l'équilibre**, est une seconde régularisation. Contrairement à l'énergie élastique
+    $\Pi_{\text{reg}}$, il ne pénalise pas une déformation uniforme : il filtre le bruit des cartes de déformation
+    sans biaiser la déformation moyenne, donc $E$. Son poids $\alpha_{\text{eq}}$ se règle avec les autres paramètres
+    (mettez-le à 0 pour revenir à la seule énergie élastique).
+
+    /// details | L'énergie d'écart à l'équilibre $\Pi_{\text{eq}}$
+    **Idée.** Le champ mesuré est celui d'un solide **en équilibre**. On ne connaît pas les efforts, mais on sait qu'en
+    tout nœud sans effort extérieur, la somme des forces que lui transmettent les éléments voisins est nulle.
+
+    **Forces nodales.** Avec la rigidité élastique $\boldsymbol{K}_{\text{el}}$ du maillage (loi de Hooke en contraintes
+    planes, avec le $\nu$ de la régularisation, intégrée par Gauss à $2 \times 2$ points), le champ nodal $\boldsymbol{U}$
+    donne les forces nodales $\boldsymbol{f} = \boldsymbol{K}_{\text{el}}\,\boldsymbol{U}$. À l'équilibre, sans force de volume,
+    $\boldsymbol{f}_a = \boldsymbol{0}$ en tout nœud $a$ **intérieur** à la zone d'intérêt.
+
+    **Bord de la zone d'intérêt.** Sur le bord, la matière coupée transmet des efforts inconnus : on n'impose pas
+    $\boldsymbol{f}_a = \boldsymbol{0}$. On demande seulement que la traction $\boldsymbol{t} = \boldsymbol{\sigma}\,\boldsymbol{n}$
+    varie peu le long du bord. En chaque nœud $a$ du bord, on compare les tractions moyennes $\bar{\boldsymbol{t}}_a^{-}$ et
+    $\bar{\boldsymbol{t}}_a^{+}$ des deux arêtes, de longueur $L$, qui s'y rejoignent (les coins sont exclus, la normale y change).
+
+    **Énergie.** On somme les carrés de ces écarts :
+
+    $$\Pi_{\text{eq}} = \frac{1}{2}\sum_{a\ \text{intérieur}} \big|\boldsymbol{f}_a\big|^2
+    + \frac{1}{2}\sum_{a\ \text{bord}} \big|L\,\bar{\boldsymbol{t}}_a^{-} - L\,\bar{\boldsymbol{t}}_a^{+}\big|^2
+    = \frac{1}{2}\,\boldsymbol{U}^{\mathsf T}\boldsymbol{K}_{\text{eq}}\,\boldsymbol{U},$$
+
+    les forces étant divisées par la moyenne de la diagonale de $\boldsymbol{K}_{\text{el}}$, pour que $\alpha_{\text{eq}}$
+    ne dépende ni du module ni de la taille des éléments.
+
+    **Propriétés.**
+
+    * $\Pi_{\text{eq}}$ est quadratique : $\boldsymbol{K}_{\text{eq}}$ est calculée une fois pour toutes (fonction `ecart_equilibre`),
+      et Newton ajoute simplement $\alpha_{\text{eq}}\boldsymbol{K}_{\text{eq}}\boldsymbol{U}$ au résidu et
+      $\alpha_{\text{eq}}\boldsymbol{K}_{\text{eq}}$ à la tangente.
+    * Un champ de déformation uniforme est en équilibre ($\boldsymbol{f}_a = \boldsymbol{0}$) et donne une traction constante
+      sur chaque côté : $\Pi_{\text{eq}} = 0$. Il n'est **pas** pénalisé. L'énergie élastique $\Pi_{\text{reg}}$, au contraire,
+      vaut $\frac12 \boldsymbol{\varepsilon} : \mathbb{C} : \boldsymbol{\varepsilon}$ et tire toute déformation vers zéro.
+    * Le bruit de mesure, lui, n'est pas en équilibre : il est fortement pénalisé, surtout aux petites longueurs d'onde.
+
+    Cette régularisation est celle de la méthode de l'écart à l'équilibre (*equilibrium gap*) appliquée à la corrélation
+    d'images, par exemple dans la bibliothèque `dolfin_warp` (Genet *et al.*, *Medical Image Analysis*, 2018), avec un terme
+    de volume et un terme sur les tractions au bord.
+    ///
 
     La cellule suivante vérifie que le résidu est bien la dérivée de l'énergie (comparaison à une différence finie) :
     c'est un test de vos TODO 1 et 2.
@@ -950,8 +995,84 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
             return np.stack([_empiler(_v, forme) for _v in valeurs], axis=-1)
         return np.broadcast_to(np.asarray(valeurs, dtype=float), forme)
 
+    def ecart_equilibre(noeuds, elems, lam, mu, interieur=None, surface=True):
+        """Matrice K_eq (creuse, ndof x ndof) de l'énergie d'écart à l'équilibre : Pi_eq = 1/2 U^T K_eq U.
+        interieur : nœuds où l'on impose f = K_el U = 0 (par défaut, ceux qui ne sont pas sur le bord du maillage).
+        surface : ajoute le terme de bord, qui pénalise la variation de la traction le long du bord (coins exclus)."""
+        _ndof = 2 * len(noeuds)
+        _dofs = np.stack([2 * elems, 2 * elems + 1], axis=-1).reshape(-1, 8)
+        _xa, _ea = np.array([-1, 1, 1, -1]), np.array([-1, -1, 1, 1])
+        _D = np.array([[lam + 2 * mu, lam, 0], [lam, lam + 2 * mu, 0], [0, 0, mu]])
+        _x = noeuds[elems]  # (n_el, 4, 2)
+
+        def _B(xi, eta):
+            """Matrice B (déformations = B U_e) et jacobien au point (xi, eta) de chaque élément."""
+            _dxi, _deta = 0.25 * _xa * (1 + eta * _ea), 0.25 * _ea * (1 + xi * _xa)
+            _J = np.stack([[_x[:, :, 0] @ _dxi, _x[:, :, 0] @ _deta], [_x[:, :, 1] @ _dxi, _x[:, :, 1] @ _deta]])
+            _det = _J[0, 0] * _J[1, 1] - _J[0, 1] * _J[1, 0]
+            _dX = (_J[1, 1][:, None] * _dxi - _J[1, 0][:, None] * _deta) / _det[:, None]
+            _dY = (-_J[0, 1][:, None] * _dxi + _J[0, 0][:, None] * _deta) / _det[:, None]
+            _b = np.zeros((len(elems), 3, 8))
+            _b[:, 0, 0::2], _b[:, 1, 1::2] = _dX, _dY
+            _b[:, 2, 0::2], _b[:, 2, 1::2] = _dY, _dX
+            return _b, _det
+
+        # rigidité intégrée par Gauss (2 x 2 points) et non sur les pixels : un petit élément découpé en escalier par la
+        # grille des pixels aurait une rigidité faussée, différente selon son orientation
+        _Ke = np.zeros((len(elems), 8, 8))
+        for _xi in (-1 / np.sqrt(3), 1 / np.sqrt(3)):
+            for _eta in (-1 / np.sqrt(3), 1 / np.sqrt(3)):
+                _b, _det = _B(_xi, _eta)
+                _Ke += np.einsum("eki,kl,elj->eij", _b, _D, _b) * np.abs(_det)[:, None, None]
+        _I, _J = np.repeat(_dofs, 8, axis=1).ravel(), np.tile(_dofs, (1, 8)).ravel()
+        _Kel = sparse.csr_matrix((_Ke.ravel(), (_I, _J)), shape=(_ndof, _ndof))
+        _diag = _Kel.diagonal()
+        _s = np.mean(_diag[_diag > 0])  # adimensionnée : le poids ne dépend pas de la taille des éléments
+        _Kel = _Kel / _s
+        # arêtes du bord : celles qui n'appartiennent qu'à un seul élément
+        _loc = np.array([[0, 1], [1, 2], [2, 3], [3, 0]])
+        _ar = elems[:, _loc]  # (n_el, 4, 2)
+        _, _inv, _nb = np.unique(np.sort(_ar, axis=-1).reshape(-1, 2), axis=0, return_inverse=True, return_counts=True)
+        _libre = (_nb[_inv.ravel()] == 1).reshape(len(elems), 4)
+        if interieur is None:
+            interieur = np.ones(len(noeuds), dtype=bool)
+            interieur[_ar[_libre].ravel()] = False
+        _P = sparse.diags(np.repeat(interieur, 2).astype(float))
+        K_eq = _Kel.T @ _P @ _Kel  # |f|^2 sur les nœuds intérieurs, f = K_el U
+        if surface:
+            # traction moyenne t = sigma . n sur chaque arête du bord (sigma au milieu de l'arête), T_a U_e = L t
+            _milieux = [(0.0, -1.0), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)]
+            _T, _par_noeud = {}, {}
+            for _k in range(4):
+                _e = np.where(_libre[:, _k])[0]
+                if len(_e) == 0:
+                    continue
+                _b, _ = _B(*_milieux[_k])
+                _d = _x[_e, _loc[_k, 1]] - _x[_e, _loc[_k, 0]]
+                _n = np.c_[_d[:, 1], -_d[:, 0]]
+                _n *= np.sign(np.sum(_n * (_x[_e, _loc[_k, 0]] - _x[_e].mean(1)), axis=1))[:, None]  # normale sortante
+                for _i, _el in enumerate(_e):
+                    _nx, _ny = _n[_i]
+                    _T[(_el, _k)] = (np.array([[_nx, 0, _ny], [0, _ny, _nx]]) @ _D @ _b[_el], _n[_i] / np.hypot(_nx, _ny))
+                    for _a in _ar[_el, _k]:
+                        _par_noeud.setdefault(_a, []).append((_el, _k))
+            # en chaque nœud du bord (hors coins), écart entre les tractions des deux arêtes qui s'y rejoignent
+            _lig, _col, _val, _r = [], [], [], 0
+            for _a, _deux in _par_noeud.items():
+                if len(_deux) != 2 or _T[_deux[0]][1] @ _T[_deux[1]][1] < 0.9:
+                    continue
+                for _sgn, (_el, _k) in zip((1.0, -1.0), _deux):
+                    for _c in range(2):
+                        _lig += [_r + _c] * 8
+                        _col += list(_dofs[_el])
+                        _val += list(_sgn * _T[(_el, _k)][0][_c] / _s)
+                _r += 2
+            _G = sparse.csr_matrix((_val, (_lig, _col)), shape=(max(_r, 1), _ndof))
+            K_eq = K_eq + _G.T @ _G
+        return K_eq.tocsr()
+
     class ProblemeDIC:
-        def __init__(self, I0, It, roi, h, sigma, alpha, lam, mu, noyaux, masque=None):
+        def __init__(self, I0, It, roi, h, sigma, alpha, lam, mu, noyaux, masque=None, alpha_eq=0.0):
             x0, y0, x1, y1 = roi
             self.h, self.nex, self.ney = h, (x1 - x0) // h, (y1 - y0) // h
             self.alpha, self.lam, self.mu, self.k = alpha, lam, mu, noyaux
@@ -986,6 +1107,9 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
             self.splines = [ndimage.spline_filter(_a, order=3, mode="mirror") for _a in (It_f, Itx, Ity)]
             self._N = [self.N[None, :, _a] for _a in range(4)]
             self._dN = [self.dNx[None, :, _a] for _a in range(4)] + [self.dNy[None, :, _a] for _a in range(4)]
+            # écart à l'équilibre (voir la boîte de la partie 7) : volume et bord de la zone d'intérêt
+            self.alpha_eq = alpha_eq
+            self.K_eq = ecart_equilibre(self.noeuds, self.elems, lam, mu) if alpha_eq > 0 else None
 
         def deplacement_pixels(self, u):
             """Déplacements (ux, uy) en chaque pixel : tableaux (n_el, h²)."""
@@ -1013,6 +1137,9 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
             (_It,) = self.interpoler(u, avec_gradient=False)
             Pi_img = np.sum(self.k["psi_img"](self.I0, _It)) / self.norme
             Pi_reg = np.sum(_empiler(self.k["psi_reg"](*self._cols(u), *self._dN, self.lam, self.mu), self.I0.shape))
+            if self.K_eq is not None and self.alpha_eq > 0:
+                Pi_eq = 0.5 * u @ (self.K_eq @ u)
+                return Pi_img + self.alpha * Pi_reg + self.alpha_eq * Pi_eq, Pi_img, Pi_reg + self.alpha_eq / max(self.alpha, 1e-12) * Pi_eq
             return Pi_img + self.alpha * Pi_reg, Pi_img, Pi_reg
 
         def residu_tangente(self, u):
@@ -1026,6 +1153,8 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
             Ke = _empiler(self.k["K_img"](*_a), _forme).sum(1) / self.norme + self.alpha * _empiler(self.k["K_reg"](*_b), _forme).sum(1)
             R = np.bincount(self.dofs.ravel(), Re.ravel(), self.ndof)
             K = sparse.csr_matrix((Ke.ravel(), (self.I, self.J)), shape=(self.ndof, self.ndof)) + self.bloque
+            if self.K_eq is not None and self.alpha_eq > 0:
+                R, K = R + self.alpha_eq * (self.K_eq @ u), K + self.alpha_eq * self.K_eq
             return R, K
 
         def tracer_maillage(self, ax, u=None, couleur="#e6007e", lw=0.7, amplification=1.0):
@@ -1048,7 +1177,7 @@ def _(fonctions_forme, gradient_fourier, maillage, ndimage, np, sparse):
             _tout[self.garde] = valeurs
             return _tout.reshape(self.ney, self.nex, _h, _h).transpose(0, 2, 1, 3).reshape(self.ney * _h, self.nex * _h)
 
-    return (ProblemeDIC,)
+    return ProblemeDIC, ecart_equilibre
 
 
 @app.cell(hide_code=True)
@@ -1062,10 +1191,11 @@ def _(
     noyaux,
     np,
     nu_reg,
+    poids_eq,
     SIGMA_FILTRE,
     taille_elem,
 ):
-    def creer_probleme(k, h=None, sigma_f=None, alpha_r=None):
+    def creer_probleme(k, h=None, sigma_f=None, alpha_r=None, alpha_e=None):
         """Problème DIC entre I_0 et l'image courante numéro k (0 = première). Paramètres par défaut : ceux des curseurs."""
         _nu = nu_reg.value
         return ProblemeDIC(
@@ -1074,6 +1204,7 @@ def _(
             SIGMA_FILTRE if sigma_f is None else sigma_f,
             alpha.value if alpha_r is None else alpha_r,
             _nu / (1 - _nu**2), 1 / (2 * (1 + _nu)), noyaux,
+            alpha_eq=poids_eq.value if alpha_e is None else alpha_e,
         )
 
     def _test_derivee():
@@ -1318,12 +1449,15 @@ def _(I0_ref, It_seq, amplification, image_affichee, mo, np, plt, resultats):
     _u = resultats[_k]["u"] if _k >= 0 else np.zeros(_p.ndof)
     _ux, _uy = _p.deplacement_pixels(_u)
     _Hxx, _Hxy, _Hyx, _Hyy = _p.gradient_pixels(_u)
-    _lx = np.sqrt((1 + _Hxx) ** 2 + _Hyx**2) - 1  # allongement relatif selon x
-    _ly = np.sqrt(_Hxy**2 + (1 + _Hyy) ** 2) - 1
+    _exy = 0.5 * (_Hxy + _Hyx)  # déformations (petites perturbations) : partie symétrique de H
     (_It,) = _p.interpoler(_u, avec_gradient=False) if _k >= 0 else (_p.I0,)
     _ext = [_p.X.min() - 0.5, _p.X.max() + 0.5, _p.Y.max() + 0.5, _p.Y.min() - 0.5]
 
-    _fig, _axes = plt.subplots(2, 3, figsize=(14, 6))
+    _fig = plt.figure(figsize=(16, 6.4))
+    _gs = _fig.add_gridspec(2, 4)
+    _axes = {(0, 0): _fig.add_subplot(_gs[0, :2]), (0, 1): _fig.add_subplot(_gs[0, 2]), (0, 2): _fig.add_subplot(_gs[0, 3]),
+             (1, 0): _fig.add_subplot(_gs[1, 0]), (1, 1): _fig.add_subplot(_gs[1, 1]), (1, 2): _fig.add_subplot(_gs[1, 2]),
+             (1, 3): _fig.add_subplot(_gs[1, 3])}
     _ax = _axes[0, 0]
     _ax.imshow(It_seq[_k] if _k >= 0 else I0_ref, cmap="gray", vmin=0, vmax=1)
     _p.tracer_maillage(_ax, _u, lw=0.6, amplification=amplification.value)
@@ -1339,10 +1473,14 @@ def _(I0_ref, It_seq, amplification, image_affichee, mo, np, plt, resultats):
 
     _carte(_axes[0, 1], _ux, "$u_x$ (px)")
     _carte(_axes[0, 2], _uy, "$u_y$ (px)")
-    _carte(_axes[1, 0], _lx, "Allongement relatif $\\lambda_x - 1$")
-    _carte(_axes[1, 1], _ly, "Allongement relatif $\\lambda_y - 1$")
+    # même échelle pour les trois déformations et pour toutes les images (celle de la dernière image), centrée sur zéro
+    _Hd = resultats[-1]["probleme"].gradient_pixels(resultats[-1]["u"])
+    _le = max(np.percentile(np.abs(np.r_[_Hd[0].ravel(), _Hd[3].ravel()]), 99.5), 1e-4)
+    _carte(_axes[1, 0], _Hxx, "Déformation $\\varepsilon_{xx}$", cmap="RdBu_r", vmin=-_le, vmax=_le)
+    _carte(_axes[1, 1], _Hyy, "Déformation $\\varepsilon_{yy}$", cmap="RdBu_r", vmin=-_le, vmax=_le)
+    _carte(_axes[1, 2], _exy, "Déformation $\\varepsilon_{xy}$", cmap="RdBu_r", vmin=-_le, vmax=_le)
     _rl = max(np.abs(_p.I0 - _It).max(), 1e-3)
-    _carte(_axes[1, 2], np.abs(_p.I0 - _It), "Résidu image $|I_0 - I_t(\\varphi(X))|$", cmap="inferno", vmin=0, vmax=_rl)
+    _carte(_axes[1, 3], np.abs(_p.I0 - _It), "Résidu image $|I_0 - I_t(\\varphi(X))|$", cmap="inferno", vmin=0, vmax=_rl)
     # marges fixes (pas de tight_layout) : les cadres ne bougent pas quand on change d'image
     _fig.subplots_adjust(left=0.01, right=0.95, bottom=0.02, top=0.93, wspace=0.2, hspace=0.15)
     mo.vstack([mo.hstack([image_affichee, amplification], justify="start", gap=2), _fig])
@@ -2124,7 +2262,7 @@ def _(mo):
     # >>> SOLUTION
     mo.callout(
         mo.md(r"""
-        **Éléments de réponse** (réglages par défaut : $h = 15$ px, $\alpha = 0{,}1$, bruit 0,005).
+        **Éléments de réponse** (réglages par défaut : $h = 15$ px, $\alpha = 0{,}1$, $\alpha_{\text{eq}} = 10^4$, bruit 0,005).
 
         7. Le RMS du résidu vaut entre 0,005 et 0,0066 selon le palier, sous la ligne du bruit attendu (≈ 0,007 : le bruit du rendu,
            présent sur les deux images, plus le bruit ajouté aux images courantes). L'interpolation de $I_t$ à des positions non entières
@@ -2133,18 +2271,21 @@ def _(mo):
            gaussienne : la cinématique explique tout ce qui n'est pas du bruit, la mesure est validée sans connaître la solution.
            Un défaut apparaîtrait comme une zone de résidu élevé et **structuré** (non gaussien), localisée sur les pixels concernés
            (voir la fissure, partie 15) ; une variation d'éclairage, comme un résidu qui croît avec le palier.
-        8. Les incertitudes vont d'environ 0,004 px au centre à 0,016 px aux coins : un nœud intérieur est partagé par 4 éléments
-           ($4h^2$ pixels), un nœud de bord par 2, un coin par 1 seul. On trouve $u(\langle\varepsilon_{xx}\rangle) \approx 1{,}3 \times 10^{-5}$,
-           un peu moins que la valeur par défaut du budget ($2 \times 10^{-5}$, prudente) ; la DIC reste de toute façon minoritaire devant l'épaisseur.
+        8. Les incertitudes vont d'environ 0,0007 px au centre à 0,003 px aux coins : un nœud intérieur est partagé par 4 éléments
+           ($4h^2$ pixels) et tenu par l'équilibre de ses voisins, un nœud de bord par 2 éléments, un coin par 1 seul.
+           On trouve $u(\langle\varepsilon_{xx}\rangle) \approx 5 \times 10^{-6}$, bien moins que la valeur par défaut du budget
+           ($2 \times 10^{-5}$, prudente) ; la DIC reste de toute façon minoritaire devant l'épaisseur. Sans écart à l'équilibre
+           ($\alpha_{\text{eq}} = 0$), les incertitudes sont environ 5 fois plus grandes (0,004 à 0,016 px) et
+           $u(\langle\varepsilon_{xx}\rangle) \approx 1{,}3 \times 10^{-5}$ : la régularisation apporte une information (l'équilibre)
+           que les images seules ne donnent pas.
            Les erreurs de deux nœuds voisins sont corrélées (ils partagent des pixels et la régularisation les couple) ; une déformation
            est une **différence** de déplacements, dont la variance dépend de ces covariances : la diagonale seule donnerait un résultat faux.
-        9. Avec $h = 15$ px, $u \approx 0{,}035$ GPa par section et 15 sections sur 17 sont compatibles avec $F/S_0 = 0{,}40$ GPa ;
-           la dispersion observée (≈ 0,056 GPa) est un peu au-dessus de la prédiction, qui ne compte que le bruit blanc des images
-           (pas les erreurs d'interpolation du mouchetis). Avec $h = 20$ px, $u \approx 0{,}024$ GPa, les 13 sections sont compatibles
-           et la dispersion (≈ 0,021 GPa) suit la prédiction. Avec $h = 10$ px puis 6 px, $u$ passe à environ 0,07 puis 0,16 GPa par section
-           (moins de pixels par inconnue, et une déformation est une dérivée), et la dispersion observée (0,10 puis 0,18 GPa) suit la prédiction,
-           avec quelques sections hors de $\pm 2u$, comme attendu sur des dizaines de sections ;
-           $u(\langle\varepsilon_{xx}\rangle)$ passe de $1{,}2 \times 10^{-5}$ ($h = 20$) à $1{,}3$, $2{,}0$ puis $2{,}8 \times 10^{-5}$.
+        9. Avec $h = 15$ px, $u \approx 0{,}003$ GPa par section et les 17 sections sont compatibles avec $F/S_0 = 0{,}40$ GPa ;
+           la dispersion observée (≈ 0,002 GPa) est du même ordre. En changeant $h$ (20, 10 puis 6 px), $u$ ne varie presque plus
+           (0,003, 0,004 puis 0,006 GPa) et $u(\langle\varepsilon_{xx}\rangle)$ reste entre 5 et $7 \times 10^{-6}$ : l'écart à l'équilibre
+           couple les éléments, si bien que raffiner n'ajoute presque pas d'inconnues indépendantes. Sans écart à l'équilibre, au contraire,
+           $u$ passe de 0,024 GPa ($h = 20$) à 0,035, 0,07 puis 0,16 GPa ($h = 6$) : moins de pixels par inconnue, et une déformation est
+           une dérivée. Une section hors de $\pm 2u$ de temps en temps est attendue sur des dizaines de sections.
            Avec des points isolés indépendants, il faudrait construire un maillage et une interpolation pour dériver les déplacements
            (ce qui amplifie le bruit), estimer les corrélations entre points voisins (inconnues si les zones de calcul se recouvrent),
            et définir un résidu unique par pixel : autant d'étapes que la formulation éléments finis fournit d'emblée.
@@ -2157,7 +2298,7 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(mo):
-    saut = mo.ui.slider(0.0, 4.0, value=2.0, step=0.5, label="Ouverture de la fissure δ (px)", show_value=True)
+    saut = mo.ui.slider(0.0, 4.0, value=2.0, step=0.5, label="Saut de déplacement δ (px)", show_value=True)
     mo.vstack(
         [
             mo.md(r"""
@@ -2184,6 +2325,7 @@ def _(
     np,
     nu_reg,
     plt,
+    poids_eq,
     saut,
     SIGMA_FILTRE,
     taille_elem,
@@ -2200,7 +2342,8 @@ def _(
 
     _It = transporter(_I0, _u_fissure, 0.005, graine=11)
     _nu = nu_reg.value
-    _p = ProblemeDIC(_I0, _It, _roi, _h, SIGMA_FILTRE, alpha.value, _nu / (1 - _nu**2), 1 / (2 * (1 + _nu)), noyaux)
+    _p = ProblemeDIC(_I0, _It, _roi, _h, SIGMA_FILTRE, alpha.value, _nu / (1 - _nu**2), 1 / (2 * (1 + _nu)), noyaux,
+                     alpha_eq=poids_eq.value)
     _u, _hist = newton(_p, np.zeros(_p.ndof))
     _ux, _ = _p.deplacement_pixels(_u)
     (_Itu,) = _p.interpoler(_u, avec_gradient=False)
@@ -2279,7 +2422,7 @@ def _(mo):
         **Éléments de réponse.**
 
         10. Les fonctions de forme Q4 sont continues : le saut $\delta$ est remplacé par une rampe sur la largeur d'un élément, soit
-           une déformation apparente $\varepsilon_{xx} \approx \delta / h$ (13 % pour $\delta = 2$ px et $h = 15$ px), sans aucun rapport
+           une déformation apparente $\varepsilon_{xx} \approx \delta / h$ (13 % pour $\delta = 2$ px et $h = 15$ px, sans écart à l'équilibre ; avec $\alpha_{\text{eq}} = 10^4$, le saut est étalé sur plusieurs éléments et le pic tombe vers 4 %), sans aucun rapport
            avec le matériau. Moyennée sur la zone d'intérêt, elle s'ajouterait à la déformation élastique et ferait chuter $E$ identifié.
         11. Aucun champ continu ne peut amener simultanément les pixels des deux lèvres au bon endroit : dans l'élément fissuré,
            les niveaux de gris ne correspondent plus et le résidu reste élevé, alors qu'il est au niveau du bruit ailleurs.
@@ -2352,7 +2495,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(ProblemeDIC, gradient_fourier, ndimage, np, sparse):
+def _(ProblemeDIC, ecart_equilibre, gradient_fourier, ndimage, np, sparse):
     def maillage_o(c, a, L, h, p=3):
         """Maillage Q4 « en O » épousant le trou (centre c, rayon a) dans le carré de demi-côté L, en pixels.
         Près du trou, les couches sont des cercles ; elles se déforment progressivement (poids t**p) pour rejoindre le carré :
@@ -2457,41 +2600,12 @@ def _(ProblemeDIC, gradient_fourier, ndimage, np, sparse):
             self.splines = [ndimage.spline_filter(_a, order=3, mode="mirror") for _a in (It_f, Itx, Ity)]
             self._N = [self.N[:, :, _a] for _a in range(4)]
             self._dN = [self.dNx[:, :, _a] for _a in range(4)] + [self.dNy[:, :, _a] for _a in range(4)]
-            # Régularisation par écart à l'équilibre : la matrice de rigidité K_el (celle de l'énergie de régularisation,
-            # assemblée à u = 0) donne les forces nodales f = K_el u. Un champ équilibré a f = 0 en tout nœud qui ne reçoit pas
-            # d'effort extérieur ; on pénalise |f|² sur ces nœuds seulement (bord(x, y) donne les autres). Le champ de Kirsch n'est pas pénalisé
+            # Régularisation par écart à l'équilibre (boîte de la partie 7) : f = K_el U = 0 sur les nœuds sans effort extérieur,
+            # bord(x, y) donne les autres. Le bord du trou est libre : ses nœuds sont gardés. Le champ de Kirsch n'est pas pénalisé
             # (à l'erreur de discrétisation près), contrairement à l'énergie élastique, qui tire les déformations vers zéro.
-            # K_el est intégrée par Gauss (2 x 2 points) et non sur les pixels : un élément de quelques pixels, découpé en
-            # escalier par la grille des pixels, aurait une rigidité faussée, différente selon son orientation.
-            _xa, _ea = np.array([-1, 1, 1, -1]), np.array([-1, -1, 1, 1])
-            _D = np.array([[lam + 2 * mu, lam, 0], [lam, lam + 2 * mu, 0], [0, 0, mu]])
-            _Ke = np.zeros((len(elems), 8, 8))
-            _x = noeuds[elems]  # (n_el, 4, 2)
-            for _xi in (-1 / np.sqrt(3), 1 / np.sqrt(3)):
-                for _eta in (-1 / np.sqrt(3), 1 / np.sqrt(3)):
-                    _dxi, _deta = 0.25 * _xa * (1 + _eta * _ea), 0.25 * _ea * (1 + _xi * _xa)
-                    _J = np.stack([[_x[:, :, 0] @ _dxi, _x[:, :, 0] @ _deta], [_x[:, :, 1] @ _dxi, _x[:, :, 1] @ _deta]])
-                    _det = _J[0, 0] * _J[1, 1] - _J[0, 1] * _J[1, 0]
-                    _dX = (_J[1, 1][:, None] * _dxi - _J[1, 0][:, None] * _deta) / _det[:, None]
-                    _dY = (-_J[0, 1][:, None] * _dxi + _J[0, 0][:, None] * _deta) / _det[:, None]
-                    _B = np.zeros((len(elems), 3, 8))
-                    _B[:, 0, 0::2], _B[:, 1, 1::2] = _dX, _dY
-                    _B[:, 2, 0::2], _B[:, 2, 1::2] = _dY, _dX
-                    _Ke += np.einsum("eki,kl,elj->eij", _B, _D, _B) * _det[:, None, None]
-            _Kel = sparse.csr_matrix((_Ke.ravel(), (self.I, self.J)), shape=(self.ndof, self.ndof))
-            _Kel = _Kel / np.mean(_Kel.diagonal())  # adimensionnée : alpha ne dépend pas de la taille des éléments
+            # Pas de terme de surface ici : la traction varie le long du bord carré (champ de Kirsch).
             _interieur = np.ones(len(noeuds), dtype=bool) if bord is None else ~bord(noeuds[:, 0], noeuds[:, 1])
-            _P = sparse.diags(np.repeat(_interieur, 2).astype(float))
-            self.K_eq = (_Kel.T @ _P @ _Kel).tocsr()
-
-        def energie(self, u):
-            Pi, Pi_img, Pi_reg = ProblemeDIC.energie(self, u)
-            Pi_eq = 0.5 * u @ (self.K_eq @ u)
-            return Pi + self.alpha_eq * Pi_eq, Pi_img, Pi_reg + self.alpha_eq / max(self.alpha, 1e-12) * Pi_eq
-
-        def residu_tangente(self, u):
-            R, K = ProblemeDIC.residu_tangente(self, u)
-            return R + self.alpha_eq * (self.K_eq @ u), K + self.alpha_eq * self.K_eq
+            self.K_eq = ecart_equilibre(noeuds, elems, lam, mu, interieur=_interieur, surface=False)
 
         def deplacement_pixels(self, u):
             Ue = u[self.dofs]
