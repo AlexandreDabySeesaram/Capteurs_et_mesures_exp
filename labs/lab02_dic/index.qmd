@@ -331,7 +331,7 @@ Leur effet est un **biais**, que l'on évalue en balayant leurs valeurs et non p
 ## Déroulé
 
 Le lab se fait dans un notebook à compléter, qui s'exécute **directement dans le navigateur** : [ouvrir le notebook](marimo/site/index.html).
-On met d'abord la méthode au point sur un **essai synthétique** dont on connaît la réponse ; le jour du TP, les mêmes cellules
+On met d'abord la méthode au point sur un **essai synthétique** dont on connaît la réponse (images rendues avec le logiciel de synthèse 3D Blender, comme si une caméra photographiait l'essai) ; le jour du TP, les mêmes cellules
 traitent les images réelles de l'essai (fichier `.npz` fourni par l'enseignant).
 
 1. **Données et formulation** (~15 min) : images de l'essai, choix de la zone d'intérêt, énergie de la DIC, gradient spectral de l'image, éléments finis Q4.
@@ -339,7 +339,7 @@ traitent les images réelles de l'essai (fichier `.npz` fourni par l'enseignant)
 3. **Corrélation** (~15 min) : Newton avec recherche linéaire sur toute la séquence d'images, analyse des champs mesurés.
 4. **Post-traitement et identification** (~35 min) : déformations moyennes (TODO 3), fonction coût (TODO 4) et descente de gradient (TODO 5).
 5. **Incertitudes** (~25 min) : sensibilités symboliques, budget d'incertitude, influence de $\alpha$ et $h$ sur le module identifié, exploitation du champ éléments finis (résidu image, incertitude de mesure tirée de la matrice tangente, équilibre section par section), puis cas d'une fissure que la cinématique continue ne peut pas capter.
-6. **Bonus : plaque trouée** : identification de $\nu$ sur un champ hétérogène, comparé à la solution de Kirsch.
+6. **Bonus : plaque trouée** : identification de $\nu$ sur un champ hétérogène, comparé à la solution de Kirsch ; maillage qui épouse le trou et contraintes reconstruites jusqu'à son bord.
 
 Dans le notebook, les cellules marquées **TODO** sont à compléter ; des indices et des vérifications automatiques vous guident.
 
