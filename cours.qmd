@@ -9,23 +9,23 @@ Les vidéos des séances de cours. Cliquez sur une vidéo pour la lancer, ou sur
 :::: {.grid}
 
 ::: {.g-col-12 .g-col-md-6 .video-cours}
-#### [Séance 1](https://www.youtube.com/watch?v=ckkvBhO-jFo)
-{{< video https://www.youtube.com/watch?v=ckkvBhO-jFo title="Séance 1" >}}
+#### [Séance 1](https://youtu.be/i3-qSGjQZPg)
+{{< video https://youtu.be/i3-qSGjQZPg title="Séance 1" >}}
 :::
 
 ::: {.g-col-12 .g-col-md-6 .video-cours}
-#### [Séance 2](https://www.youtube.com/watch?v=ckkvBhO-jFo)
-{{< video https://www.youtube.com/watch?v=ckkvBhO-jFo title="Séance 2" >}}
+#### [Séance 2]()
+{{< video title="Séance 2" >}}
 :::
 
 ::: {.g-col-12 .g-col-md-6 .video-cours}
-#### [Séance 3](https://www.youtube.com/watch?v=ckkvBhO-jFo)
-{{< video https://www.youtube.com/watch?v=ckkvBhO-jFo title="Séance 3" >}}
+#### [Séance 3]()
+{{< video title="Séance 3" >}}
 :::
 
 ::: {.g-col-12 .g-col-md-6 .video-cours}
-#### [Séance 4](https://www.youtube.com/watch?v=ckkvBhO-jFo)
-{{< video https://www.youtube.com/watch?v=ckkvBhO-jFo title="Séance 4" >}}
+#### [Séance 4]()
+{{< video title="Séance 4" >}}
 :::
 
 ::::
