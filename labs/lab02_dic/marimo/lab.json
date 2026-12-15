@@ -1,0 +1,11 @@
+{
+  "titre": "Lab 2 : essais de traction & corrélation d'images",
+  "sous_titre": "Mécanique des solides · travaux pratiques à compléter",
+  "notebooks": [
+    {
+      "nom": "dic_elements_finis",
+      "titre": "TP : module d'Young par corrélation d'images",
+      "description": "Mesure du module d'Young d'un acier par DIC éléments finis : énergies image et de régularisation, identification par descente de gradient, sensibilités et budget d'incertitude."
+    }
+  ]
+}

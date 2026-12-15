@@ -18,6 +18,12 @@ labs/*/marimo/.site_solutions_en_cours/
 # Cache de session de l'éditeur marimo
 __marimo__/
 
+# --- Vidéos synthétiques (Blender) -----------------------------------------
+# Scènes .blend et images PNG intermédiaires, régénérées par generer.sh
+labs/*/Resources/videos_synthetiques/blend/
+labs/*/Resources/videos_synthetiques/rendus/
+*.blend1
+
 # --- Python -----------------------------------------------------------------
 __pycache__/
 *.py[cod]

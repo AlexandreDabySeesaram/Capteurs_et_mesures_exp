@@ -4,13 +4,13 @@
   "notebooks": [
     {
       "nom": "tracking_numpy",
-      "titre": "TP 1 : suivi d'un point avec NumPy",
-      "description": "Vidéo synthétique, barycentre, résolution sub-pixel, FFT et repliement de spectre."
+      "titre": "TP 1 : vibration d'une lame et suivi de couleur avec NumPy",
+      "description": "Colonne de pixels et passages à zéro d'une lame qui vibre, suivi d'une tache de couleur sur un pendule, sous-échantillonnage, FFT et repliement de spectre."
     },
     {
       "nom": "tracking_opencv",
-      "titre": "TP 2 : suivi d'un pendule avec OpenCV",
-      "description": "Vidéo réelle, corrélation de motif, fréquence d'oscillation et incertitudes."
+      "titre": "TP 2 : pendule de Huygens avec OpenCV",
+      "description": "Pendule cycloïdal, corrélation de motif, fréquence d'oscillation, isochronisme et incertitudes."
     }
   ]
 }

@@ -226,7 +226,9 @@ if __name__ == "__main__":
         signature = empreinte(lab)
         a_faire = [
             (src, dst) for src, dst in cibles
-            if force or not (lab.marimo / dst / ".empreinte").exists()
+            # on recompile aussi si le site a été vidé (empreinte présente mais plus d'index.html)
+            if force or not (lab.marimo / dst / "index.html").exists()
+            or not (lab.marimo / dst / ".empreinte").exists()
             or (lab.marimo / dst / ".empreinte").read_text() != signature
         ]
         if cibles and not a_faire:
