@@ -93,12 +93,12 @@ c'est le rôle du **mouchetis** de peinture projeté sur l'éprouvette.
 
 **Une énergie à minimiser.** Une seule équation scalaire par pixel ne suffit pas à déterminer les deux composantes de $\vect u$,
 et les images sont bruitées. On cherche donc le champ qui minimise l'écart entre les images sur toute la zone d'intérêt $\Omega$,
-complété par une énergie mécanique pondérée par $\alpha$ :
+complété par un **a priori mécanique** (*prior* en anglais), le terme de régularisation $\Pi_{\text{reg}}$, pondéré par $\alpha$ :
 $$\Pi[\vect u] = \int_\Omega \frac12 \Big(I_0(\vect X) - I_t\big(\vect\varphi(\vect X)\big)\Big)^2 \mathrm d\vect X
-+ \alpha \int_\Omega \frac12\,\tens\varepsilon : \tensq C : \tens\varepsilon \;\mathrm d\vect X .$$
++ \alpha\,\Pi_{\text{reg}}[\vect u] .$$
 
-* Le second terme est l'énergie élastique linéaire du cours d'élasticité : il pénalise les déformations, et donc les champs irréguliers.
-  Il n'est valable qu'en HPP : en grandes transformations, une rotation de corps rigide aurait une énergie non nulle et serait pénalisée à tort.
+* Le second terme, l'a priori, traduit ce que l'on sait du champ avant de regarder les images : il pénalise les champs jugés peu plausibles, en particulier les champs
+  irréguliers dus au bruit. Plusieurs choix sont possibles (énergie élastique, écart à l'équilibre…) : ils sont détaillés dans l'encadré ci-dessous.
 * Le premier terme n'est jamais linéarisé : $I_t$ est toujours évaluée à la position courante, ce qui autorise de grands **déplacements**
   (l'éprouvette glisse dans les mors) même si les **déformations** restent petites.
 * Chaque image est comparée à $I_0$ (formulation lagrangienne totale) : les erreurs ne s'accumulent pas d'une image à l'autre.
@@ -106,8 +106,12 @@ $$\Pi[\vect u] = \int_\Omega \frac12 \Big(I_0(\vect X) - I_t\big(\vect\varphi(\v
 ::: {.callout-note collapse="true"}
 ## À propos de la régularisation
 
-Le terme $\alpha\int\frac12\,\tens\varepsilon : \tensq C : \tens\varepsilon$ pénalise l'**énergie de déformation elle-même**,
-pas seulement l'irrégularité du champ : il tire toute déformation vers zéro, même homogène, et impose la cinématique
+**Le choix le plus simple : l'énergie élastique.** On prend l'énergie élastique linéaire du cours d'élasticité :
+$$\Pi_{\text{reg}}[\vect u] = \int_\Omega \frac12\,\tens\varepsilon : \tensq C : \tens\varepsilon \;\mathrm d\vect X .$$
+Elle pénalise les déformations, et donc les champs irréguliers. Elle n'est valable qu'en HPP : en grandes transformations, une rotation
+de corps rigide aurait une énergie non nulle et serait pénalisée à tort.
+
+Ce terme pénalise l'**énergie de déformation elle-même**, pas seulement l'irrégularité du champ : il tire toute déformation vers zéro, même homogène, et impose la cinématique
 d'un matériau élastique de coefficient de Poisson $\nu_{\text{reg}}$.
 
 **En première approximation, ce n'est pas grave ici.** L'essai est élastique, les déformations sont petites et homogènes,
@@ -131,8 +135,9 @@ d'effort extérieur, la somme des forces que lui transmettent les éléments voi
 et l'on pénalise leur carré aux nœuds intérieurs :
 $$\Pi_{\text{eq}} = \frac12\sum_{a\ \text{intérieur}} \big|\vect f_a\big|^2 = \frac12\,\vect U^{\mathsf T}\,\tens K_{\text{el}}^{\mathsf T}\,\tens P\,\tens K_{\text{el}}\,\vect U ,$$
 où $\tens P$ ne garde que les nœuds intérieurs. Sur le bord de la zone d'intérêt, où la matière coupée transmet des efforts inconnus,
-on demande seulement que la traction $\tens\sigma\,\vect n$ varie peu d'une arête à la suivante. L'énergie totale devient
-$\Pi_{\text{img}} + \alpha\,\Pi_{\text{reg}} + \alpha_{\text{eq}}\,\Pi_{\text{eq}}$.
+on demande seulement que la traction $\tens\sigma\,\vect n$ varie peu d'une arête à la suivante. Dans le notebook, les deux régularisations
+ont chacune leur poids : l'énergie totale est $\Pi_{\text{img}} + \alpha\,\Pi_{\text{reg}} + \alpha_{\text{eq}}\,\Pi_{\text{eq}}$,
+où $\Pi_{\text{reg}}$ désigne l'énergie élastique.
 
 *Traduction en HPP (milieu continu)* : en petites perturbations, $\tens\sigma = \tensq C : \tens\varepsilon(\vect u)$ avec
 $\tens\varepsilon = \frac12\big(\nabla\vect u + \nabla\vect u^{\mathsf T}\big)$, et l'équilibre local sans force de volume s'écrit
@@ -210,8 +215,8 @@ C'est un vecteur à deux composantes ($x$, $y$) : il indique dans quelle directi
 **La tangente** est la dérivée du résidu, $\tens K = \partial\vect R/\partial\vect U$. Pour le terme image, en négligeant les dérivées secondes
 de l'image (approximation de **Gauss-Newton**), elle est formée d'un bloc $2\times2$ par couple de nœuds :
 $$\tens K_{ab} = \int_\Omega N_a N_b\;\vect\nabla I_t \otimes \vect\nabla I_t\;\mathrm d\vect X .$$
-Un pixel ne « voit » que la composante du déplacement le long du gradient de l'image. La régularisation ajoute $\alpha$ fois la matrice
-de rigidité classique des éléments finis.
+Un pixel ne « voit » que la composante du déplacement le long du gradient de l'image. La régularisation ajoute $\alpha$ fois sa propre
+matrice : pour l'énergie élastique, c'est la matrice de rigidité classique des éléments finis.
 
 ::: {.callout-note collapse="true"}
 ## Calcul de la tangente : linéarisation et produit tensoriel
@@ -250,7 +255,7 @@ Quelques remarques :
 
 * Le terme négligé fait intervenir les dérivées secondes de l'image, très bruitées, multipliées par l'écart $r$ qui tend vers zéro
   à la convergence. L'approximation de Gauss-Newton donne une tangente toujours symétrique positive.
-* La régularisation apporte un terme de même nature, qui ne dépend pas de $\vect u$ puisque l'énergie élastique est quadratique :
+* La régularisation apporte un terme de même nature. Avec l'énergie élastique, qui est quadratique, il ne dépend pas de $\vect u$ :
   $$\alpha\int_\Omega \tens\varepsilon(\delta\vect u) : \tensq C : \tens\varepsilon(\Delta\vect u)\;\mathrm d\vect X .$$
   Après discrétisation, c'est la matrice de rigidité classique des éléments finis.
 :::

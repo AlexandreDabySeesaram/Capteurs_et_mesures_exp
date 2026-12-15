@@ -316,7 +316,7 @@ def _(mo):
     * **Grands déplacements.** On ne linéarise **pas** l'image : $I_t$ est toujours évaluée à la position actuelle
       $\boldsymbol{\varphi}(\boldsymbol{X})$, si grand que soit $\boldsymbol{u}$.
     * **Régularisation.** Le problème image seul est mal posé (dans une zone uniforme, n'importe quel déplacement convient)
-      et sensible au bruit. On lui ajoute une énergie mécanique $\psi_{\text{reg}}$, pondérée par $\alpha$
+      et sensible au bruit. On lui ajoute un **a priori mécanique** (*prior* en anglais), de densité $\psi_{\text{reg}}$, pondéré par $\alpha$
       (en pixels², avec un module d'Young pris égal à 1).
     * **Discrétisation.** $\boldsymbol{u}$ est cherché dans un espace d'éléments finis Q4 sur un maillage régulier de $\Omega$,
       et les intégrales sont calculées en prenant **chaque pixel comme point d'intégration** (de poids 1 pixel²) :
